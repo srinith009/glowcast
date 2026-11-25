@@ -1,0 +1,1 @@
+Data: GeoNames postal codes (CC BY 4.0) https://download.geonames.org/export/zip/ — India, downloaded 2026-11-25

@@ -1,0 +1,54 @@
+{
+  "_readme": "Manual curation layered on top of products.obf.json. Only verifiable facts go here: category fixes, English display names, removals of mismatched records, and price snapshots WITH their source URL and capture date. Prices change: they are shown as snapshots, never as current prices.",
+  "captured": "2026-11-25",
+  "remove": {
+    "3606000512153": "OBF search matched a body cream (Diabetics' Dry Skin Relief), not the facial Moisturizing Cream.",
+    "3337875863377": "Ingredient list on OBF is French-only; excluded until an English INCI list is available.",
+    "0731882497021": "Ingredient list on OBF is Portuguese-only; excluded until an English INCI list is available."
+  },
+  "overrides": {
+    "3337875840620": { "category": "sunscreen", "name": "Facial Moisturising Lotion AM SPF 30" },
+    "0070501113424": { "category": "sunscreen" },
+    "3337875545846": { "category": "sunscreen" },
+    "3337875517300": { "category": "moisturizer", "note": "This OBF record is the SPF50 variant of Cicaplast Baume B5; treated as a barrier balm, not a primary sunscreen." },
+    "3600542541633": { "name": "Vitamin C Super Brightening Night Serum" },
+    "3337875829007": { "name": "Retinol Serum (Post-Acne Marks)" },
+    "3337872412516": { "name": "Effaclar Micellar Water" },
+    "3337872414527": { "name": "Anthelios XL Ultra-Light Fluid SPF 50+" },
+    "3337875398961": { "name": "Effaclar H Iso-Biome Cleansing Cream" },
+    "0769915190977": { "name": "Glycolic Acid 7% Exfoliating Toner" },
+    "0769915190045": { "name": "Granactive Retinoid 2% Emulsion" },
+    "0787734079020": { "name": "Skin Perfecting 2% BHA Liquid Exfoliant" },
+    "8809370696286": { "category": "cleanser" }
+  },
+  "prices": {
+    "0769915233506": { "amount": 8.90, "currency": "USD", "note": "Original Formulation, 30 ml", "source_url": "https://theordinary.com/en-us/original-ha-100425.html" },
+    "0769915190977": { "amount": 8.70, "currency": "USD", "source_url": "https://theordinary.com/en-us/hyaluronic-acid-2-b5-serum-769915232561.html" },
+    "0769915190373": { "amount": 9.20, "currency": "USD", "source_url": "https://theordinary.com/en-us/lactic-acid-10-ha-exfoliator-100426.html" },
+    "0769915190670": { "amount": 9.20, "currency": "USD", "source_url": "https://theordinary.com/en-us/caffeine-solution-5-egcg-eye-serum-100412.html" },
+    "0769915190731": { "amount": 6.70, "currency": "USD", "source_url": "https://theordinary.com/en-us/natural-moisturizing-factors-ha-moisturizer-100435.html" },
+    "0769915190045": { "amount": 12.10, "currency": "USD", "source_url": "https://theordinary.com/en-us/granactive-retinoid-2-emulsion-serum-100419.html" },
+    "manual-to-niacinamide": { "amount": 6.00, "currency": "USD", "source_url": "https://theordinary.com/en-us/multi-peptide-ha-serum-buffet-100436.html" },
+    "3606000537576": { "amount": 15.99, "currency": "USD", "source_url": "https://www.cerave.com/skincare/cleansers/hydrating-facial-cleanser" },
+    "0883166142360": { "amount": 15.99, "currency": "USD", "source_url": "https://www.cerave.com/skincare/cleansers/foaming-facial-cleanser" },
+    "3606000534711": { "amount": 19.99, "currency": "USD", "source_url": "https://www.cerave.com/en-us/skincare/moisturizers/pm-facial-moisturizing-lotion" },
+    "3606000612655": { "amount": 19.99, "currency": "USD", "source_url": "https://www.cerave.com/skincare/normal-skin" },
+    "8906005275165": { "amount": 399, "currency": "INR", "note": "MRP, 125 ml", "source_url": "https://www.nykaa.com/22030/p/22030" },
+    "8909106061798": { "amount": 450, "currency": "INR", "note": "MRP, 150 ml", "source_url": "https://www.1mg.com/otc/912136" },
+    "8906128101105": { "amount": 599, "currency": "INR", "note": "MRP, 30 ml", "source_url": "https://www.cureka.com/product-tag/0-3-retinol/" }
+  },
+  "manual_products": [
+    {
+      "source": "Retailer listing (INCI) + brand site (price)",
+      "source_id": "manual-to-niacinamide",
+      "source_url": "https://www.escentual.com/skincare/all-skincare/theordinary065",
+      "brand": "The Ordinary",
+      "name": "Niacinamide 10% + Zinc 1%",
+      "category": "serum",
+      "quantity": "30 ml",
+      "inci": "Aqua (Water), Niacinamide, Pentylene Glycol, Zinc PCA, Tamarindus Indica Seed Gum, Xanthan Gum, Isoceteth-20, Ethoxydiglycol, Phenoxyethanol, Chlorphenesin",
+      "labels": [],
+      "image_url": null
+    }
+  ]
+}
