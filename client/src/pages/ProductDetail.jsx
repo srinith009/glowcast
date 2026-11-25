@@ -51,7 +51,7 @@ export default function ProductDetail() {
       <button onClick={() => nav(-1)} className="inline-flex items-center gap-1 text-sm text-stone-500 hover:text-glow-700"><ArrowLeft size={14} />Back</button>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex gap-3">
-          <ProductImage p={d} className="h-28 w-28 shrink-0 shadow-[3px_3px_0_var(--shadow)]" />
+          <ProductImage p={d} className="h-28 w-28 shrink-0 rounded-[10px] shadow-[3px_3px_0_var(--shadow)]" />
           <div>
             <p className="text-sm text-stone-500">{d.brand} · {CATEGORY_LABEL[d.category]}{d.quantity ? ` · ${d.quantity}` : ''}</p>
             <h1 className="text-3xl">{d.name}</h1>
