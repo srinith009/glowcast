@@ -1,0 +1,14 @@
+node_modules/
+client/dist/
+client/dist-demo/
+client/public/in_places.csv
+client/public/in_districts.csv
+client/public/GEO-SOURCE.txt
+.env
+.vercel
+.netlify
+client/.netlify
+server/data/*.db
+server/data/*.db-*
+server/uploads/*
+!server/uploads/.gitkeep

@@ -1,0 +1,25 @@
+{
+  "name": "glowcast",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GlowCast - personalised skincare routines that adapt to your weather, air quality, lifestyle and skin.",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "test": "npm test -w server",
+    "seed": "npm run seed -w server",
+    "fetch-products": "npm run fetch-products -w server",
+    "dev:api": "npm run dev -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
