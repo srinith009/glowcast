@@ -8,7 +8,7 @@ export default function ProductCard({ p, rank, aiWhy, compact = false }) {
   return (
     <div className={`rounded-xl border border-sand-200 bg-sand-50/60 p-3 dark:border-ink-600 dark:bg-ink-700/40 ${rank === 1 ? 'ring-1 ring-glow-200 dark:ring-glow-900' : ''}`}>
       <div className="flex gap-3">
-        <ProductImage p={p} className="h-16 w-16 shrink-0 rounded-xl" />
+        <ProductImage p={p} tiny showProductLink className="h-16 w-16 shrink-0" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="chip bg-sand-200 text-stone-800 dark:bg-ink-600 dark:text-stone-200">Match {p.score}</span>
