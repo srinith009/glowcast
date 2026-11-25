@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm ci --workspace client --include-workspace-root",
+ "installCommand": "npm install --workspace client --include-workspace-root --no-audit --no-fund",
   "buildCommand": "npm run build",
   "outputDirectory": "client/dist",
   "rewrites": [{ "source": "/((?!.*\\.).*)", "destination": "/index.html" }],
