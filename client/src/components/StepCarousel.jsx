@@ -20,7 +20,7 @@ export function WhySheet({ p, onClose }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Why ${p.name}`}>
       <div className="nb max-h-[88dvh] w-full max-w-md overflow-y-auto rounded-t-2xl bg-bg p-5 pb-8 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start gap-3">
-          <ProductArt p={p} tiny className="h-16 w-16 shrink-0" />
+          <ProductImage p={p} tiny className="h-16 w-16 shrink-0" />
           <div className="min-w-0 flex-1"><p className="eyebrow text-muted">{p.brand}</p><h2 className="text-xl">{p.name}</h2></div>
           <button onClick={onClose} className="btn-ghost btn-sm !p-2" aria-label="Close"><X size={16} /></button>
         </div>
@@ -62,7 +62,7 @@ function StepCard({ s, i, n, onWhy }) {
         ) : (
           <>
             <div className="mt-3 flex gap-3">
-              <ProductImage p={p} className="h-[150px] w-[150px] shrink-0 shadow-[3px_3px_0_var(--shadow)]" />
+              <ProductImage p={p} showProductLink className="h-[150px] w-[150px] shrink-0 rounded-[10px] shadow-[3px_3px_0_var(--shadow)]" />
               <div className="flex min-w-0 flex-1 flex-col">
                 <p className="font-mono text-[10px] font-bold uppercase text-muted">{p.brand}</p>
                 <p className="line-clamp-3 text-[15px] font-extrabold leading-snug">{p.name}</p>
