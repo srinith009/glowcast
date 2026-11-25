@@ -162,4 +162,4 @@ Full details, licences and curation notes are in **[DATA_SOURCES.md](DATA_SOURCE
 
 ---
 
-Built by Srinith Reddy · Inside Success TV
+Built by Srinith Reddy 
