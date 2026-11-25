@@ -6,7 +6,7 @@ import { useProfile } from '../lib/profile.jsx';
 import { priceLabel } from '../lib/format.js';
 import { ProductArt } from './Pack.jsx';
 
-/** Card art everywhere in lists; the real photo only on the product page. */
+/** Product photo on a white square (drawn label art when there is no photo). */
 export function ProductImage({ p, className = '' }) {
   return <ProductArt p={p} className={className} />;
 }
@@ -16,7 +16,11 @@ export function ProductPhoto({ p, className = '' }) {
   return (
     <figure className={className}>
       <div className="nb overflow-hidden rounded-[10px] bg-white"><img src={p.image} alt={`Photo of ${p.brand} ${p.name}`} className="aspect-square w-full object-contain" loading="lazy" /></div>
-      <figcaption className="mt-1.5 font-mono text-[10px] text-muted">Real photo · Open Beauty Facts contributors (CC BY-SA)</figcaption>
+      {p.imageCredit && (
+        <figcaption className="mt-1.5 font-mono text-[10px] text-muted">
+          Photo: {p.imageCredit.page ? <a href={p.imageCredit.page} target="_blank" rel="noopener noreferrer" className="underline">{p.imageCredit.site}</a> : p.imageCredit.site}
+        </figcaption>
+      )}
     </figure>
   );
 }

@@ -122,7 +122,8 @@ glowcast/
     │   ├── ingredients.js      # evidence-graded ingredient knowledge base + conflict rules
     │   ├── products.obf.json   # real products from Open Beauty Facts (with INCI lists)
     │   ├── curation.json       # category fixes and dated price snapshots with source URLs
-    │   ├── images/             # product photos (Open Beauty Facts, background removed)
+    │   ├── images/             # product photos (600 px, white background)
+    │   ├── image-credits.json  # source site + page for each photo
     │   └── geo/                # GeoNames India places + PIN codes
     ├── src/services/           # environment, skinImpact, ingredients, scoring,
     │                           # recommend, places, profile, fx, obf, pdf, claude
@@ -154,7 +155,8 @@ glowcast/
 | Weather, UV, 7-day forecast | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
 | Air quality (US AQI, PM2.5, PM10, O₃, NO₂) | [Open-Meteo Air Quality](https://open-meteo.com/en/docs/air-quality-api) (CAMS / Copernicus) |
 | India areas and PIN codes | [GeoNames postal codes](https://download.geonames.org/export/zip/) (CC BY 4.0) |
-| Products, ingredient lists, photos | [Open Beauty Facts](https://world.openbeautyfacts.org) (ODbL / CC BY-SA) |
+| Products and ingredient lists | [Open Beauty Facts](https://world.openbeautyfacts.org) (ODbL) |
+| Product photos | Brand and retailer product pages, credited on each product page (`server/data/image-credits.json`) |
 | Exchange rates | [Frankfurter](https://frankfurter.dev) (ECB reference rates) |
 | Ingredient evidence | EU CosIng, AAD acne guidelines (2024), published trials (details in DATA_SOURCES.md) |
 
@@ -162,4 +164,4 @@ Full details, licences and curation notes are in **[DATA_SOURCES.md](DATA_SOURCE
 
 ---
 
-Built by Srinith Reddy 
+Built by Srinith Reddy · Inside Success TV

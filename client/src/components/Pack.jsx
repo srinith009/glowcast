@@ -1,7 +1,7 @@
 /**
- * Bold label "product art": a flat, drawn package (tube, dropper, jar or pump) on a category colour block.
- * It is a generic illustration, not a picture of the real packaging: the real photo (when we have a good,
- * openly licensed one) is shown on the product page.
+ * Product card art. When we have a product photo it is shown on a white square with the category and
+ * headline chips. Otherwise a flat, drawn package (tube, dropper, jar or pump) on a category colour block
+ * is shown instead: a generic illustration, not a picture of the real packaging.
  */
 export const CAT = {
   cleanser: { label: 'Cleanser', color: '#74b9ff' },
@@ -91,6 +91,22 @@ function Shape({ kind, cap, brand }) {
 export function ProductArt({ p, className = '', big = false, tiny = false }) {
   const cat = CAT[p.category] || { label: '', color: '#e3ded0' };
   const kind = shapeFor(p);
+  if (p.image) {
+    if (tiny) {
+      return (
+        <div className={`relative overflow-hidden rounded-[8px] border-[2.5px] border-[#111] bg-white ${className}`}>
+          <img src={p.image} alt={`${p.brand} ${p.name}`} className="absolute inset-0 h-full w-full object-contain p-[6%]" loading="lazy" />
+        </div>
+      );
+    }
+    return (
+      <div className={`relative overflow-hidden rounded-[10px] border-[2.5px] border-[#111] bg-white ${className}`}>
+        <span className="absolute left-2 top-2 z-10 rounded-[5px] border-2 border-[#111] px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase leading-none text-[#111]" style={{ background: cat.color }}>{cat.label}</span>
+        <img src={p.image} alt={`${p.brand} ${p.name}, ${cat.label}`} className="absolute inset-0 h-full w-full object-contain px-[8%] pb-[16%] pt-[14%]" loading="lazy" />
+        <span className={`absolute bottom-2 right-2 z-10 max-w-[90%] truncate rounded-[5px] border-2 border-[#111] bg-[#111] px-1.5 py-0.5 font-mono font-extrabold uppercase leading-none text-white ${big ? 'text-xs' : 'text-[10px]'}`}>{headline(p)}</span>
+      </div>
+    );
+  }
   if (tiny) {
     return (
       <div className={`relative overflow-hidden rounded-[8px] border-[2.5px] border-[#111] ${className}`} style={{ background: cat.color }} role="img" aria-label={`${p.brand} ${p.name}`}>

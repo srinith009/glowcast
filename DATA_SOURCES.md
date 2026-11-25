@@ -13,7 +13,7 @@
 | Product search and import | **Open Beauty Facts**: https://world.openbeautyfacts.org | Open Database License (ODbL). Data is community-contributed, so ingredient lists can be incomplete or outdated. Every product links to its record. |
 
 | India area names & PIN codes | **GeoNames postal codes** (CC BY 4.0): https://download.geonames.org/export/zip/ | Compacted into `server/data/geo/` (155,541 places, 19k PIN codes). Coordinates are approximate and used only for weather. |
-| Product photos | **Open Beauty Facts** contributor photos (CC BY-SA) | 47 of 51 products, resized to 360 px in `server/data/images/`. The others show a neutral placeholder. Credited on each product page. |
+| Product photos | Brand and retailer product pages, collected by the site owner (one per product, all 51) | Trimmed and centred on white 600 px squares in `server/data/images/`. The source site and page of each photo are listed in `server/data/image-credits.json` and credited on each product page. Products without a photo fall back to drawn label art. |
 | Where-to-buy buttons | Store search URLs: amazon.in, flipkart.com, blinkit.com, zepto.com | Search links only. No affiliate tags, no scraping, no prices taken from these stores. |
 
 ## Seeded product database (`server/data/`)
