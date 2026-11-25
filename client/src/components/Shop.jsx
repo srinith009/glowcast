@@ -1,27 +1,55 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { X, ArrowUpRight } from 'lucide-react';
+import { X, ArrowUpRight, ZoomIn } from 'lucide-react';
 import { storesFor } from '../lib/shop.js';
 import { useProfile } from '../lib/profile.jsx';
 import { priceLabel } from '../lib/format.js';
 import { ProductArt } from './Pack.jsx';
+import ImageZoom from './ImageZoom.jsx';
 
-/** Product photo on a white square (drawn label art when there is no photo). */
-export function ProductImage({ p, className = '' }) {
-  return <ProductArt p={p} className={className} />;
+/**
+ * Product photo on a white square (drawn label art when there is no photo).
+ * With a photo, a tap opens it full screen with zoom. `hint` shows a small magnifier chip.
+ */
+export function ProductImage({ p, className = '', tiny = false, hint = !tiny, showProductLink = false }) {
+  const [open, setOpen] = useState(false);
+  if (!p.image) return <ProductArt p={p} tiny={tiny} className={className} />;
+  return (
+    <>
+      <button type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}
+        className={`group relative block cursor-zoom-in p-0 text-left ${className}`} aria-label={`Zoom photo of ${p.brand} ${p.name}`}>
+        <ProductArt p={p} tiny={tiny} className="h-full w-full transition group-hover:-translate-y-0.5" />
+        {hint && <span className="absolute bottom-2 left-2 z-10 rounded-[5px] border-2 border-[#111] bg-white p-0.5 text-[#111]" aria-hidden="true"><ZoomIn size={12} /></span>}
+      </button>
+      {open && <ImageZoom p={p} onClose={() => setOpen(false)} showProductLink={showProductLink} />}
+    </>
+  );
 }
 
 export function ProductPhoto({ p, className = '' }) {
   if (!p.image) return null;
   return (
     <figure className={className}>
-      <div className="nb overflow-hidden rounded-[10px] bg-white"><img src={p.image} alt={`Photo of ${p.brand} ${p.name}`} className="aspect-square w-full object-contain" loading="lazy" /></div>
+      <ZoomablePhoto p={p} />
       {p.imageCredit && (
         <figcaption className="mt-1.5 font-mono text-[10px] text-muted">
           Photo: {p.imageCredit.page ? <a href={p.imageCredit.page} target="_blank" rel="noopener noreferrer" className="underline">{p.imageCredit.site}</a> : p.imageCredit.site}
         </figcaption>
       )}
     </figure>
+  );
+}
+
+function ZoomablePhoto({ p }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="nb relative block w-full cursor-zoom-in overflow-hidden rounded-[10px] bg-white p-0" aria-label={`Zoom photo of ${p.brand} ${p.name}`}>
+        <img src={p.image} alt={`Photo of ${p.brand} ${p.name}`} className="aspect-square w-full object-contain" loading="lazy" />
+        <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-[5px] border-2 border-[#111] bg-white px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#111]"><ZoomIn size={12} />Zoom</span>
+      </button>
+      {open && <ImageZoom p={p} onClose={() => setOpen(false)} />}
+    </>
   );
 }
 
@@ -47,7 +75,7 @@ export function BuySheet({ p, onClose }) {
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 sm:items-center" onClick={onClose} role="dialog" aria-modal="true" aria-label={`Buy ${p.name}`}>
       <div className="nb w-full max-w-md rounded-t-2xl bg-bg p-5 pb-8 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center gap-3">
-          <ProductArt p={p} tiny className="h-16 w-16 shrink-0" />
+          <ProductImage p={p} tiny className="h-16 w-16 shrink-0" />
           <div className="min-w-0 flex-1"><p className="eyebrow text-muted">{p.brand}</p><p className="font-display text-lg leading-tight">{p.name}</p></div>
           <button onClick={onClose} className="btn-ghost btn-sm !p-2" aria-label="Close"><X size={16} /></button>
         </div>
@@ -67,11 +95,13 @@ export function ProductTile({ p, selected, onToggleCompare }) {
   const [buy, setBuy] = useState(false);
   return (
     <div className="flex flex-col">
-      <Link to={`/product/${p.id}`} className="relative block transition hover:-translate-y-0.5">
-        <ProductArt p={p} className="aspect-square w-full shadow-[4px_4px_0_var(--shadow)]" />
+      <div className="relative">
+        {p.image
+          ? <ProductImage p={p} showProductLink className="aspect-square w-full rounded-[10px] shadow-[4px_4px_0_var(--shadow)]" />
+          : <Link to={`/product/${p.id}`} className="block transition hover:-translate-y-0.5"><ProductArt p={p} className="aspect-square w-full shadow-[4px_4px_0_var(--shadow)]" /></Link>}
         {p.score != null && !p.excluded && <span className="absolute right-2 top-2 rounded-[5px] border-2 border-[#111] bg-[#3ddc97] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#111]">{p.score}%</span>}
         {p.excluded && <span className="absolute right-2 top-2 rounded-[5px] border-2 border-[#111] bg-[#ff4d4d] px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-white">NOT FOR YOU</span>}
-      </Link>
+      </div>
       <Link to={`/product/${p.id}`} className="mt-3 block">
         <p className="font-mono text-[10px] font-bold uppercase text-muted">{p.brand}</p>
         <p className="line-clamp-2 text-[14px] font-extrabold leading-snug">{p.name}</p>
