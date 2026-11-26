@@ -38,7 +38,7 @@ const posFactor = (m, ing) => {
 };
 
 export function allergyMatches(product, allergies = []) {
-  const inci = product.inci.toLowerCase();
+  const inci = (product.inci || '').toLowerCase();
   const hits = [];
   for (const a of allergies) {
     const s = a.toLowerCase().trim();
@@ -79,6 +79,23 @@ export function scoreProduct(product, ctx) {
   if (flags.has('rx_retinoid') && a.classes.some((c) => ['retinoid', 'aha', 'bha'].includes(c))) exclusions.push('You already use a prescription retinoid — adding another retinoid or exfoliant should be cleared with your prescriber');
   if (profile.prefs.vegan && a.flags.animalDerived.length) exclusions.push(`May contain animal-derived ingredients (${a.flags.animalDerived.slice(0, 3).join(', ')}) — confirm with the brand`);
   if (profile.prefs.excludedBrands.some((b) => b.toLowerCase() === product.brand.toLowerCase())) exclusions.push(`You excluded the brand ${product.brand}`);
+  // At-home acid peels (e.g. "32% AHA BHA PHA Peeling Solution") are weekly treatments, not daily serums
+  if (/\bpeel(ing)?\b/i.test(product.name) && a.classes.some((c) => ['aha', 'bha', 'pha'].includes(c))) {
+    if (flags.has('pregnant')) exclusions.push('At-home acid peels are best avoided during pregnancy, breastfeeding or when trying to conceive');
+    if (flags.has('isotretinoin') || flags.has('rx_retinoid')) exclusions.push('Acid peels should not be combined with isotretinoin or prescription retinoids');
+    if (flags.has('sensitive')) exclusions.push('High-strength acid peels are too strong for sensitive, rosacea- or eczema-prone skin');
+    warnings.push('At-home peel: use at most once a week, for the time on the label, and never on the same night as a retinoid.');
+  }
+  // Only the key actives are known: hide the product whenever a full ingredient check matters for this person
+  if (a.partial) {
+    const why = [];
+    if (profile.skin.allergies.some((x) => x.trim().length >= 3)) why.push('you have an allergy/irritant list');
+    if (flags.has('pregnant')) why.push('you are pregnant, breastfeeding or trying to conceive');
+    if (flags.has('isotretinoin') || flags.has('rx_retinoid')) why.push('you are on isotretinoin or a prescription retinoid');
+    if (profile.prefs.fragranceFree && !a.fragranceFreeClaim) why.push('you asked for fragrance-free');
+    if (profile.prefs.vegan) why.push('you asked for vegan');
+    if (why.length) exclusions.push(`We haven't checked this product's full ingredient list, and ${why.join('; ')}`);
+  }
 
   // ── 1. Skin-type fit (15) ──
   {
@@ -145,6 +162,11 @@ export function scoreProduct(product, ctx) {
     if (product.category === 'sunscreen') {
       const sun = a.sun;
       if (!sun) { s = 0.2; r.push('No UV filters detected in the ingredient data'); }
+      else if (sun.fromClaims) {
+        s = 0.35;
+        if (sun.spf >= 50) { s += 0.35; r.push(`SPF ${sun.spf} (brand label)`); } else if (sun.spf >= 30) { s += 0.25; r.push(`SPF ${sun.spf} (brand label)`); } else if (sun.spf) { s += 0.05; r.push(`SPF ${sun.spf} (below the recommended 30)`); } else { s += 0.1; r.push('SPF not stated in the source data — check the label'); }
+        if (sun.broadSpectrum) { s += 0.2; r.push('PA+++/broad-spectrum claim on the label (UV filters not checked)'); } else { r.push('No UVA (PA) rating stated — UVA protection not confirmed'); }
+      }
       else {
         s = 0.4;
         if (sun.spf >= 50) { s += 0.35; r.push(`SPF ${sun.spf}`); } else if (sun.spf >= 30) { s += 0.25; r.push(`SPF ${sun.spf}`); } else if (sun.spf) { s += 0.05; r.push(`SPF ${sun.spf} (below the recommended 30)`); } else { s += 0.1; r.push('SPF not stated in the source data — check the label'); }
@@ -234,6 +256,7 @@ export function scoreProduct(product, ctx) {
       }
     }
     if (a.flags.allergens.length) { s -= 0.1; r.push(`Known contact allergens: ${a.flags.allergens.slice(0, 3).join(', ')}`); }
+    if (a.partial) { s -= 0.15; r.push('Full ingredient list not checked — scored on the key actives the brand names'); }
     if (a.classes.some((c) => ['retinoid', 'aha', 'bha', 'bpo'].includes(c))) warnings.push('New active: patch test behind the ear or on the jaw for 2–3 nights first, start slowly.');
     if (ings.some(({ ing }) => ing.photosensitizing)) warnings.push('Can increase sun sensitivity — daily SPF is essential.');
     if (!r.length) r.push('No safety flags for your profile');
@@ -275,7 +298,7 @@ export function scoreProduct(product, ctx) {
   return { total, breakdown: B, excluded: exclusions.length > 0, exclusions, warnings: [...new Set(warnings)], price };
 }
 
-const CON_RE = /(above the usual|may be too|may feel|too light|too much|below|above your|heavy|caution|contains a|harsh|drying|could not|irritat|uvb-only|no uva|no well-studied|no targeted|not stated|not available|essential oils|known contact allergens|sls|high-comedogenic|strong actives are more)/i;
+const CON_RE = /(not checked|not confirmed|above the usual|may be too|may feel|too light|too much|below|above your|heavy|caution|contains a|harsh|drying|could not|irritat|uvb-only|no uva|no well-studied|no targeted|not stated|not available|essential oils|known contact allergens|sls|high-comedogenic|strong actives are more)/i;
 const NEUTRAL_RE = /^(neutral|no safety flags|no conflicts|cleansers are rinsed off)/i;
 const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 

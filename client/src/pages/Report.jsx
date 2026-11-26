@@ -165,7 +165,7 @@ export function ReportCard({ plan, profile, innerRef }) {
       {/* Footer */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, fontSize: 10, lineHeight: 1.45, marginTop: 'auto', borderTop: `2.5px solid ${C.ink}`, paddingTop: 10 }}>
         <div><b style={{ color: C.ink }}>Avoid:</b> {plan.avoid.slice(0, 4).map((a) => a.ingredient).join('; ') || 'nothing specific beyond patch testing.'}</div>
-        <div>Not medical advice. See a dermatologist for persistent or severe problems. Patch test new products for 2–3 days. Data: Open-Meteo (weather, CAMS air quality), Open Beauty Facts. Skin weather index combines UV, air pollution, dry air, heat and wind; one severe factor is enough to make a day High.</div>
+        <div>Not medical advice. See a dermatologist for persistent or severe problems. Patch test new products for 2–3 days. Data: Open-Meteo (weather, CAMS air quality); products, prices and key ingredients from each brand's website. Skin weather index combines UV, air pollution, dry air, heat and wind; one severe factor is enough to make a day High.</div>
       </div>
     </div>
   );

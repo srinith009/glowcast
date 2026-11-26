@@ -5,8 +5,7 @@
  * Live weather can't be fetched from a sandboxed page, so weather/AQI come from snapshots captured with the
  * build, plus an optional "simulate conditions" panel to test how the routine adapts.
  */
-import obf from '../../../server/data/products.obf.json';
-import curation from '../../../server/data/curation.json';
+import catalogue from '../../../server/data/products.json';
 import snapshots from './snapshots.json';
 import { assetUrl } from '../lib/env.js';
 import { store } from './shims/db.js';
@@ -21,8 +20,8 @@ import { renderPlanPdf } from '../../../server/src/services/pdf.js';
 import { setImageResolver } from '../../../server/src/services/recommend.js';
 import { buildIndex, searchPlaces } from '../../../server/src/services/places.js';
 
-// Product photos embedded as data URIs (Open Beauty Facts, CC BY-SA)
-const IMAGES = import.meta.glob('../../../server/data/images/*.jpg', { eager: true, query: '?inline', import: 'default' });
+// Product photos embedded as data URIs (server/data/photos, credited in photo-credits.json)
+const IMAGES = import.meta.glob('../../../server/data/photos/*.jpg', { eager: true, query: '?inline', import: 'default' });
 const imageBySource = Object.fromEntries(Object.entries(IMAGES).map(([k, v]) => [k.split('/').pop().replace('.jpg', ''), v]));
 setImageResolver((p) => imageBySource[p.source_id] || p.image_url || null);
 
@@ -40,15 +39,13 @@ import { getRates, CURRENCIES, TIERS_USD } from './shims/fx.js';
 // ── products (same pipeline as server/src/seed.js) ──
 let nextId = 1;
 const now = new Date().toISOString();
-for (const raw of [...obf, ...curation.manual_products]) {
-  if (curation.remove[raw.source_id]) continue;
-  const p = { ...raw, ...(curation.overrides[raw.source_id] || {}) };
-  const price = curation.prices[p.source_id];
+for (const p of catalogue) {
+  const price = p.price;
   store.products.push({
     id: nextId++, source: p.source, source_id: p.source_id, source_url: p.source_url, brand: p.brand, name: p.name, category: p.category,
-    quantity: p.quantity || null, inci: p.inci, labels: JSON.stringify(p.labels || []), image_url: null,
+    quantity: p.quantity || null, inci: p.inci, inci_source: p.inci_source, key_actives: p.key_actives, claims: p.claims, labels: '[]', image_url: null,
     price_amount: price?.amount ?? null, price_currency: price?.currency ?? null, price_note: price?.note ?? null, price_source_url: price?.source_url ?? null,
-    price_captured: price ? curation.captured : null, price_origin: price ? 'curated' : null, sponsored: 0, affiliate_url: null,
+    price_captured: price?.captured ?? null, price_origin: price ? 'brand' : null, sponsored: 0, affiliate_url: null,
     analysis: JSON.stringify(analyzeProduct(p)), created_at: now,
   });
 }
@@ -127,6 +124,7 @@ function detail(p, ctx) {
   const base = { ...publicProduct(p), inci: p.inci, price: p.price_amount != null ? { amount: p.price_amount, currency: p.price_currency, note: p.price_note, sourceUrl: p.price_source_url, captured: p.price_captured, origin: p.price_origin } : null };
   base.ingredients = a.matches.map((m) => { const ing = byId.get(m.id); return { ...m, what: ing.what, functions: ing.functions, evidenceBasis: ing.evidence.basis, irritancy: ing.irritancy, comedogenic: ing.comedogenic, pregnancy: ing.pregnancy, negative: !!ing.negative, suits: ing.suits, avoidIf: ing.avoidIf, cautionIf: ing.cautionIf }; });
   base.unanalysedCount = a.unknownCount; base.totalIngredients = a.tokens; base.internalConflicts = findConflicts([p]);
+  base.partial = !!a.partial; base.inciSource = p.inci_source || null;
   if (ctx) {
     const s = scoreProduct(p, { profile: ctx.profile, flags: ctx.flags, env: ctx.env, fx: ctx.fx, role: { category: p.category }, priceOverride: ctx.overrides.get(p.id) });
     base.match = { score: s.total, breakdown: s.breakdown, excluded: s.excluded, exclusions: s.exclusions, warnings: s.warnings, price: s.price, why: explainScore(p, s) };
@@ -227,7 +225,8 @@ export async function localApi(path, { method = 'GET', body, form } = {}) {
     case 'GET /products/:id': { const p = loadProducts().find((x) => x.id === id); if (!p) throw new HttpError(404, 'Product not found'); return detail(p, await ctxFor()); }
     case 'GET /search': {
       const t = (q.get('q') || '').trim().toLowerCase(); if (t.length < 2) return { products: [], ingredients: [], obf: [], obfError: null };
-      const products = loadProducts().filter((p) => t.split(/\s+/).every((w) => `${p.brand} ${p.name} ${p.category} ${p.inci}`.toLowerCase().includes(w))).slice(0, 20).map(publicProduct);
+      const products = loadProducts().filter((p) => t.split(/\s+/).every((w) => `${p.brand} ${p.name} ${p.category} ${p.inci || ''} ${(p.key_actives || []).map((k) => k.label).join(' ')}`.toLowerCase().includes(w))).slice(0, 30)
+        .map((p) => ({ ...publicProduct(p), price: p.price_amount != null ? { amount: p.price_amount, currency: p.price_currency } : null }));
       const ingredients = searchIngredients(t).map((i) => ({ id: i.id, name: i.name, class: i.class, evidence: i.evidence.level, what: i.what }));
       let obf = []; let obfError = null;
       try { const have = new Set(store.products.map((p) => p.source_id)); obf = (await searchObf(t)).filter((x) => !have.has(x.code)).slice(0, 10); }

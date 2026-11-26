@@ -66,10 +66,11 @@ export default function ProductDetail() {
       </div>
       <div className="max-w-md"><BuyButtons p={d} /></div>
       {d.image && <ProductPhoto p={d} className="max-w-[220px]" />}
+      {d.partial && <Notice tone="warn"><strong>Full ingredient list not checked.</strong> We score this product on the key actives {d.brand} names{d.category === 'sunscreen' ? ' and the SPF/PA rating on its label' : ''}. It is hidden for people with allergies, pregnancy, isotretinoin, or fragrance-free/vegan settings. Check the full list on the pack before use.</Notice>}
       {d.category === 'sunscreen' && d.sun?.spf == null && <Notice tone="warn">The source data does not state this product's SPF. Check the label — the score treats SPF as unknown.</Notice>}
       <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr]">
         <div className="space-y-4"><MatchPanel match={d.match} /><PriceBox d={d} onChange={reload} /></div>
-        <div className="card self-start"><Disclosure title={`Ingredient analysis (${d.ingredients.length} key ingredients explained)`}><IngredientTable d={d} /></Disclosure></div>
+        <div className="card self-start"><Disclosure title={d.partial ? `Key actives (${d.ingredients.length})` : `Ingredient analysis (${d.ingredients.length} key ingredients explained)`}><IngredientTable d={d} /></Disclosure></div>
       </div>
     </div>
   );

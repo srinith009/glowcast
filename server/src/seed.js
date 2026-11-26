@@ -20,7 +20,7 @@ export function insertProduct(p, price = null, priceOrigin = 'curated', captured
       price_origin=COALESCE(excluded.price_origin, products.price_origin)`)
     .run({
       source: p.source, source_id: p.source_id, source_url: p.source_url, brand: p.brand, name: p.name, category: p.category,
-      quantity: p.quantity || null, inci: p.inci, labels: JSON.stringify(p.labels || []), image_url: p.image_url || null,
+      quantity: p.quantity || null, inci: p.inci || '', labels: JSON.stringify(p.labels || []), image_url: p.image_url || null,
       price_amount: price?.amount ?? null, price_currency: price?.currency ?? null, price_note: price?.note ?? null,
       price_source_url: price?.source_url ?? null, price_captured: price ? captured : null, price_origin: price ? priceOrigin : null,
       analysis: JSON.stringify(analysis), created_at: new Date().toISOString(),
@@ -30,16 +30,13 @@ export function insertProduct(p, price = null, priceOrigin = 'curated', captured
 export function seedProducts({ force = false } = {}) {
   const count = db.prepare('SELECT COUNT(*) c FROM products').get().c;
   if (count > 0 && !force) return { inserted: 0, skipped: true };
-  const base = JSON.parse(fs.readFileSync(path.join(DATA, 'products.obf.json'), 'utf8'));
-  const cur = JSON.parse(fs.readFileSync(path.join(DATA, 'curation.json'), 'utf8'));
-  const all = [...base, ...cur.manual_products].filter((p) => !cur.remove[p.source_id]);
+  // Catalogue: affordable Indian-market brands, from each brand's own website (see DATA_SOURCES.md)
+  const all = JSON.parse(fs.readFileSync(path.join(DATA, 'products.json'), 'utf8'));
   const tx = db.transaction(() => {
-    for (const raw of all) {
-      const p = { ...raw, ...(cur.overrides[raw.source_id] || {}) };
-      insertProduct(p, cur.prices[p.source_id] || null, 'curated', cur.captured);
-    }
-    // Re-analyse anything imported later (e.g. after a knowledge-base update)
-    for (const row of db.prepare("SELECT id, name, inci, category FROM products WHERE source != 'Open Beauty Facts' OR 1").all()) {
+    if (force) db.prepare("DELETE FROM products WHERE source != 'Open Beauty Facts'").run();
+    for (const p of all) insertProduct(p, p.price, 'brand', p.price?.captured || null);
+    // Re-analyse imported products that have a full ingredient list (e.g. after a knowledge-base update)
+    for (const row of db.prepare("SELECT id, name, inci, category FROM products WHERE inci != ''").all()) {
       db.prepare('UPDATE products SET analysis = ? WHERE id = ?').run(JSON.stringify(analyzeProduct(row)), row.id);
     }
   });

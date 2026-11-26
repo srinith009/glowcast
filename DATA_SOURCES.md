@@ -13,18 +13,26 @@
 | Product search and import | **Open Beauty Facts**: https://world.openbeautyfacts.org | Open Database License (ODbL). Data is community-contributed, so ingredient lists can be incomplete or outdated. Every product links to its record. |
 
 | India area names & PIN codes | **GeoNames postal codes** (CC BY 4.0): https://download.geonames.org/export/zip/ | Compacted into `server/data/geo/` (155,541 places, 19k PIN codes). Coordinates are approximate and used only for weather. |
-| Product photos | Brand and retailer product pages, collected by the site owner (one per product, all 51) | Trimmed and centred on white 600 px squares in `server/data/images/`. The source site and page of each photo are listed in `server/data/image-credits.json` and credited on each product page. Products without a photo fall back to drawn label art. |
+| Product photos | Supplied by the site owner, one per product | Trimmed and centred on white 600 px squares in `server/data/photos/` (named by product `source_id`). The source of each photo is listed in `server/data/photo-credits.json` and credited on the product page. Products without a photo show drawn label art. |
 | Where-to-buy buttons | Store search URLs: amazon.in, flipkart.com, blinkit.com, zepto.com | Search links only. No affiliate tags, no scraping, no prices taken from these stores. |
 
-## Seeded product database (`server/data/`)
+## Product catalogue (`server/data/products.json`)
 
-- **`products.obf.json`**: 53 products pulled on 2026-11-25 from Open Beauty Facts with `scripts/fetch-obf.mjs`. A product was kept only if it exists on OBF **and** has an ingredient list. Fields: brand, name, OBF barcode, source URL, INCI, quantity, labels.
-- **`curation.json`**:
-  - Removes 3 mismatched or non-English records, with the reason recorded.
-  - Fixes categories and English display names.
-  - Adds one product whose INCI came from a retailer listing (The Ordinary Niacinamide 10% + Zinc 1%, INCI from escentual.com).
-  - Holds **price snapshots** captured 2026-11-25, each with its source URL: theordinary.com, cerave.com, nykaa.com, 1mg.com, cureka.com. Products without a verified price show "Price n/a". Users can enter their own price, or use the optional AI web-search lookup, which is labelled and linked.
-- Key-active concentrations come only from the label (for example `Salicylic Acid (2%)`, or the % column of US drug-facts lists) or from the product name (for example "Niacinamide 10%"). Otherwise they are shown as "not disclosed".
+**450 face products from 14 brands sold in India**, collected on 2026-11-26 from each brand's own website:
+
+Aqualogica (22), Cetaphil India (15), Chemist at Play (16), Deconstruct (22), Dot & Key (34), Dr. Sheth's (26), Foxtale (39), Mamaearth (69), Minimalist (34), Pilgrim (37), Plum (42), Re'equil (10), Simple (10), The Derma Co (74).
+
+- **What's included:** single, in-stock face products in six categories (cleanser, makeup remover / cleansing balm, serum and toner, eye, moisturiser, sunscreen). Combos, kits, freebies, minis, hair, body, lip, baby and makeup products are left out. Duplicate listings of the same product are merged.
+- **Name, size, MRP and link:** from each brand's public Shopify product feed (`/products.json`). The price is the MRP shown on the brand website on the capture date (the higher of list price and compare-at price). Cetaphil India's site has no prices, so those products show "Price in store".
+- **Full ingredient lists (36 products):** read from the brand's own product page where the page could be read normally: Foxtale and Cetaphil India, plus a few lists included in the Dot & Key and Dr. Sheth's feeds.
+- **Key actives only (414 products):** the other brand sites block automated page reads with a "verify your connection" check, which we do not bypass. For these, GlowCast records only the **key actives the brand itself names** in the product name or description (for example "10% Niacinamide", "Salicylic Acid, Cica, Ceramides"). Each is stored with its stated percentage and where it was found. Mentions such as "free from…", "unlike retinol" or "pair it with…" are ignored. A generic "Vitamin C" is recorded as *form not stated*.
+  - These products are clearly flagged **"Full ingredient list not checked"** on the product page and in the score breakdown, and they lose 15% of the safety points.
+  - They are **hidden** for anyone with an allergy/irritant list, pregnancy / breastfeeding / trying to conceive, isotretinoin or a prescription retinoid, or the fragrance-free or vegan setting. A brand "fragrance-free" claim keeps a product visible for fragrance-free users.
+  - Sunscreens without a full list are scored on the SPF and PA rating printed in the brand's product name and description. UV filters are shown as not checked.
+- **At-home acid peels** are excluded for pregnancy, sensitive skin, isotretinoin and prescription retinoids, and always carry a once-a-week warning.
+- **Scripts:** the pipeline is in `server/scripts/brands/` (`dl.py` → `cand.py` → `dedupe.py` → `foxtale.py` + `cetaphil.py` → `build.py`). Re-run it to refresh prices and add products. As brands publish full lists that can be read, products move from "key actives" to "full list" automatically.
+
+The earlier international catalogue (`products.obf.json`, `curation.json`, `images/`) is no longer used by the app.
 
 ## Ingredient knowledge base (`server/data/ingredients.js`)
 

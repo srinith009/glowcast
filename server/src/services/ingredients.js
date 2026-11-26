@@ -66,8 +66,10 @@ const LIGHT_WORDS = /\b(gel|water gel|fluid|fluide|aqua|lotion|serum|solution|to
  * Deterministic analysis of a product's INCI list.
  * Returns matched actives with position/concentration, watch-out flags, texture and sun-protection facts.
  */
-export function analyzeProduct({ name = '', inci = '', category = '' }) {
-  const tokens = parseInci(inci);
+export function analyzeProduct({ name = '', inci = '', category = '', key_actives: keyList = null, claims = null }) {
+  // No full ingredient list: work only from the key actives the brand names (structured list), flagged as partial.
+  const partial = !inci && Array.isArray(keyList);
+  const tokens = partial ? [] : parseInci(inci);
   const nameConc = concentrationsFromName(name);
   const matches = [];
   const seen = new Set();
@@ -92,6 +94,16 @@ export function analyzeProduct({ name = '', inci = '', category = '' }) {
     });
   });
 
+  if (partial) {
+    for (const k of keyList) {
+      const ing = byId.get(k.id);
+      if (!ing || seen.has(k.id)) continue;
+      seen.add(k.id);
+      matches.push({ id: k.id, name: ing.name, class: ing.class, position: null, raw: [k.label || ing.name], concentration: k.pct ?? nameConc[k.id] ?? null,
+        concentrationSource: k.pct != null ? k.source : (nameConc[k.id] != null ? 'product name' : null), evidence: ing.evidence.level, negative: !!ing.negative });
+    }
+  }
+
   // Name-declared actives that the INCI parser did not match (e.g. truncated lists)
   for (const [id, pct] of Object.entries(nameConc)) {
     if (!seen.has(id) && byId.has(id)) {
@@ -108,7 +120,7 @@ export function analyzeProduct({ name = '', inci = '', category = '' }) {
   // Watch-outs
   const dryingAlcohol = ings.find(({ ing, m }) => ing.id === 'alcohol_denat' && m.position && m.position <= 5);
   const flags = {
-    fragrance: has((i) => i.flags?.includes('fragrance')) && !/fragrance[- ]free|sans parfum|unscented/i.test(name),
+    fragrance: partial ? !!claims?.fragrance : has((i) => i.flags?.includes('fragrance')) && !/fragrance[- ]free|sans parfum|unscented/i.test(name),
     essentialOil: has((i) => i.flags?.includes('essential_oil')),
     allergens: ings.filter(({ ing }) => ing.flags?.includes('allergen')).map(({ m }) => m.raw[0]),
     dryingAlcoholHigh: !!dryingAlcohol,
@@ -140,17 +152,26 @@ export function analyzeProduct({ name = '', inci = '', category = '' }) {
   const keyActives = matches.filter((m) => {
     const ing = byId.get(m.id);
     if (ing.negative || ing.minor || ing.class === 'uv_filter') return false;
+    if (partial) return true; // the brand chose to name it as a key ingredient
     if (m.concentration != null) return true;
     // strong actives count even lower in the list (effective at low %), but not when they are clearly pH adjusters at the very end
     if (['retinoid', 'aha', 'bha', 'bpo', 'azelaic', 'vitamin_c'].includes(ing.class)) return (m.position ?? 99) <= Math.max(15, Math.ceil(tokens.length * 0.6));
     return (m.position ?? 99) <= 12;
   });
 
+  let sun = uvFilters.length && (category === 'sunscreen' || spf) ? { spf, broadSpectrum: uva, mineralOnly, waterResistant, filters: uvFilters.map(({ m }) => m.raw[0]) } : null;
+  if (partial && category === 'sunscreen') {
+    // UV filters are not known; use the brand's own label claims (SPF, PA rating / broad-spectrum) and say so
+    sun = {
+      spf: claims?.spf ?? spf, broadSpectrum: !!claims?.broadSpectrum || uva, mineralOnly: !!claims?.mineral || mineralOnly,
+      waterResistant: !!claims?.waterResistant || waterResistant, filters: uvFilters.map(({ m }) => m.raw[0]), fromClaims: true,
+    };
+  }
+
   return {
     tokens: tokens.length, matches, keyActives: keyActives.map((m) => m.id), classes, flags,
-    texture, textureReason,
-    sun: uvFilters.length && (category === 'sunscreen' || spf) ? { spf, broadSpectrum: uva, mineralOnly, waterResistant, filters: uvFilters.map(({ m }) => m.raw[0]) } : null,
-    unknownCount: unknown.length,
+    texture, textureReason, sun, unknownCount: unknown.length,
+    partial, fragranceFreeClaim: partial ? !!claims?.fragranceFree : undefined,
   };
 }
 

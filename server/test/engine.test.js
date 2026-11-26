@@ -122,3 +122,39 @@ test('skin weather index: calm day low, harsh day high, one bad factor raises it
   const smog = skinWeatherIndex(envFlags({ uvMax: 4, humidityMean: 68, tempMax: 22, air: { aqiMax: 186 } }));
   assert.equal(smog.level, 'High'); // one severe factor is enough
 });
+
+test('key-actives-only products: scored on named actives, flagged, and hidden when a full check matters', () => {
+  const p = product({ name: '10% Niacinamide Serum', inci: '', key_actives: [{ id: 'niacinamide', label: 'Niacinamide', pct: 10, source: 'product name' }, { id: 'zinc_pca', label: 'Zinc PCA', pct: null, source: 'brand description' }], claims: {} });
+  assert.equal(p.analysis.partial, true);
+  assert.deepEqual(p.analysis.keyActives.sort(), ['niacinamide', 'zinc_pca']);
+  const ok = scoreProduct(p, ctx(baseProfile()));
+  assert.equal(ok.excluded, false);
+  assert.ok(ok.breakdown.safety.cons.some((r) => /not checked/.test(r)));
+  const full = product({ name: '10% Niacinamide Serum', inci: 'Aqua, Niacinamide, Zinc PCA, Glycerin, Phenoxyethanol' });
+  assert.ok(scoreProduct(full, ctx(baseProfile())).breakdown.safety.score > ok.breakdown.safety.score);
+  for (const change of [
+    (pr) => { pr.skin.allergies = ['coconut oil']; },
+    (pr) => { pr.health.pregnancy = 'pregnant'; },
+    (pr) => { pr.health.medications = ['isotretinoin']; },
+    (pr) => { pr.prefs.fragranceFree = true; },
+    (pr) => { pr.prefs.vegan = true; },
+  ]) {
+    const pr = baseProfile(); change(pr);
+    const s = scoreProduct(p, ctx(pr));
+    assert.equal(s.excluded, true);
+    assert.match(s.exclusions.join(' '), /full ingredient list/);
+  }
+  // a brand fragrance-free claim keeps it for fragrance-free users
+  const ff = product({ name: 'Gentle Cleanser', category: 'cleanser', inci: '', key_actives: [], claims: { fragranceFree: true } });
+  const pr = baseProfile(); pr.prefs.fragranceFree = true;
+  assert.equal(scoreProduct(ff, ctx(pr)).excluded, false);
+});
+
+test('key-actives-only sunscreen uses the label SPF and PA rating', () => {
+  const s = product({ name: 'Aqua Gel Sunscreen SPF 50 PA++++', category: 'sunscreen', inci: '', key_actives: [], claims: { spf: 50, broadSpectrum: true } });
+  assert.equal(s.analysis.sun.spf, 50);
+  assert.equal(s.analysis.sun.broadSpectrum, true);
+  const r = scoreProduct(s, { ...ctx(baseProfile()), role: { category: 'sunscreen' } });
+  assert.ok(r.breakdown.efficacy.pros.some((x) => /SPF 50/.test(x)));
+  assert.ok(r.breakdown.efficacy.pros.some((x) => /PA\+\+\+/.test(x)) || r.breakdown.efficacy.reasons.some((x) => /PA\+\+\+/.test(x)));
+});

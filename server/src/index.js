@@ -15,7 +15,7 @@ import { setImageResolver } from './services/recommend.js';
 
 const DATA = path.join(ROOT, 'server', 'data');
 setIndiaIndex(buildIndex(zlib.gunzipSync(fs.readFileSync(path.join(DATA, 'geo', 'in_places.csv.gz'))).toString('utf8'), fs.readFileSync(path.join(DATA, 'geo', 'in_districts.csv'), 'utf8')));
-const images = new Set(fs.readdirSync(path.join(DATA, 'images')));
+const images = new Set(fs.readdirSync(path.join(DATA, 'photos')));
 setImageResolver((p) => (images.has(`${p.source_id}.jpg`) ? `/api/images/${p.source_id}.jpg` : p.image_url || null));
 
 const seeded = seedProducts();
@@ -31,7 +31,7 @@ app.use((req, res, next) => { res.setHeader('X-Content-Type-Options', 'nosniff')
 app.use('/api', rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false }));
 app.use(['/api/ingredients/research', '/api/plan/explain', '/api/products/:id/price-lookup'], rateLimit({ windowMs: 60_000, limit: 6, message: { error: 'Too many AI requests — please wait a minute.' } }));
 
-app.use('/api/images', express.static(path.join(DATA, 'images'), { maxAge: '30d', immutable: true }));
+app.use('/api/images', express.static(path.join(DATA, 'photos'), { maxAge: '30d', immutable: true }));
 app.get('/api/health', (req, res) => res.json({ ok: true, claude: claudeEnabled() }));
 app.use('/api', api);
 

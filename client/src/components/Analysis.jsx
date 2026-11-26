@@ -32,13 +32,15 @@ export function IngredientTable({ d }) {
     <div className="space-y-4">
       {d.internalConflicts?.length > 0 && <Notice tone="warn"><strong>Within this formula:</strong> {d.internalConflicts.map((c) => `${c.ingredients.join(' + ')} — ${c.advice}`).join(' ')}</Notice>}
       <div className="card">
-        <h2 className="h-section">Ingredient analysis</h2>
-        <p className="hint">{d.ingredients.length} of {d.totalIngredients} ingredients matched to the curated knowledge base. The other {d.unanalysedCount} are mostly base, texture and preservative ingredients — <em>limited data</em> in GlowCast for those.</p>
+        <h2 className="h-section">{d.partial ? 'Key actives' : 'Ingredient analysis'}</h2>
+        {d.partial
+          ? <p className="hint">Full ingredient list not checked. These are the key actives {d.brand} names for this product{d.sourceUrl && <> (<a href={d.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">see the brand page</a>)</>}, so fragrance, allergens and other ingredients are unknown.</p>
+          : <p className="hint">{d.ingredients.length} of {d.totalIngredients} ingredients matched to the curated knowledge base. The other {d.unanalysedCount} are mostly base, texture and preservative ingredients — <em>limited data</em> in GlowCast for those.</p>}
         <ul className="mt-3 divide-y divide-sand-200 dark:divide-ink-600">
           {positives.map((i) => (
             <li key={i.id} className="py-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Link to={`/explore?ingredient=${i.id}`} className="font-semibold hover:text-glow-700">{i.name}</Link>
+                <Link to={`/explore?ingredient=${i.id}`} className="font-semibold hover:text-glow-700">{d.partial && i.raw?.[0] && i.raw[0] !== i.name ? i.raw[0] : i.name}</Link>
                 {i.concentration != null && <span className="chip bg-glow-100 text-glow-800 dark:bg-glow-900/40 dark:text-glow-100">{i.concentration}% ({i.concentrationSource})</span>}
                 {i.position && <span className="hint">#{i.position} on list</span>}
                 <EvidenceBadge level={i.evidence} />
