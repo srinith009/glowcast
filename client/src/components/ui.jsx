@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Proof from './Proof.jsx';
 import { AlertTriangle, RefreshCw, Info, ShieldAlert, ExternalLink, ChevronDown } from 'lucide-react';
 import { scoreColor } from '../lib/format.js';
 import { api, fileUrl, DEMO } from '../lib/api.js';
@@ -29,7 +30,7 @@ export function ErrorState({ error, onRetry, title = 'Something went wrong' }) {
 }
 
 export function Notice({ children, tone = 'info', icon }) {
-  const tones = { info: 'bg-[#bcd3ff]', warn: 'bg-[#ffd23f]', danger: 'bg-[#ff8fab]' };
+  const tones = { info: 'bg-[#bcd3ff]', warn: 'bg-[#ffd23f]', danger: 'bg-[#ff8fab]', ok: 'bg-[#3ddc97]' };
   const Icon = icon || (tone === 'info' ? Info : ShieldAlert);
   return <div className={`flex gap-2.5 rounded-[8px] border-[2.5px] border-[#111] p-3 text-sm font-semibold text-[#111] ${tones[tone]}`}><Icon size={18} className="mt-0.5 shrink-0" /><div className="min-w-0">{children}</div></div>;
 }
@@ -61,8 +62,8 @@ export function ScoreBreakdown({ breakdown }) {
           <div className="mb-1 flex justify-between text-xs font-medium"><span>{SECTION[k]}</span><span className="tabular-nums text-stone-500">{v.score}/{v.max}</span></div>
  <div className="h-3 overflow-hidden rounded-[4px] border-2 border-line bg-surface"><div className="h-full bg-sun" style={{ width: `${(v.score / v.max) * 100}%` }} /></div>
           <ul className="mt-1 space-y-0.5">
-            {(v.pros || []).map((r) => <li key={r} className="text-xs text-stone-600 dark:text-stone-400">+ {r}</li>)}
-            {(v.cons || []).map((r) => <li key={r} className="text-xs text-amber-700 dark:text-amber-400">− {r}</li>)}
+            {(v.pros || []).map((r) => <li key={r} className="text-xs text-stone-600 dark:text-stone-400">+ {r}<Proof ids={v.proof?.[r]} /></li>)}
+            {(v.cons || []).map((r) => <li key={r} className="text-xs text-amber-700 dark:text-amber-400">− {r}<Proof ids={v.proof?.[r]} /></li>)}
             {!(v.pros?.length || v.cons?.length) && v.reasons.map((r) => <li key={r} className="text-xs text-stone-500">· {r}</li>)}
           </ul>
         </div>

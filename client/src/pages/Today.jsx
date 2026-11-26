@@ -4,6 +4,7 @@ import { Sun, Moon, Droplets, Wind, Thermometer, FileDown, Plus, Minus, ArrowRig
 import { usePlan } from '../lib/plan.js';
 import { PageSkeleton, ErrorState, EvidenceBadge, IndexDial, aqiInfo } from '../components/ui.jsx';
 import StepCarousel from '../components/StepCarousel.jsx';
+import Tuned from '../components/Tuned.jsx';
 
 const NIGHT = { retinoid: ['R', 'Retinoid', '#c4a1ff'], exfoliant: ['E', 'Exfoliate', '#ff9f43'], recovery: ['H', 'Hydrate', '#74b9ff'], targeted: ['T', 'Treat', '#3ddc97'] };
 
@@ -82,6 +83,8 @@ export default function Today() {
           )}
         </div>
       </section>
+
+      <Tuned personal={plan.personal} />
 
       {/* Routine */}
       <section aria-label="Your routine">

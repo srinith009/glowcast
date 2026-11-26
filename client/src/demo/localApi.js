@@ -6,6 +6,7 @@
  * build, plus an optional "simulate conditions" panel to test how the routine adapts.
  */
 import catalogue from '../../../server/data/products.json';
+import { REFS, INGREDIENT_REFS } from '../../../server/data/research.js';
 import snapshots from './snapshots.json';
 import { assetUrl } from '../lib/env.js';
 import { store } from './shims/db.js';
@@ -131,7 +132,7 @@ function detail(p, ctx) {
   return base;
 }
 
-async function plan() { const p = need(); return buildPlan(p, await environmentFor(p.location), { priceOverrides: overrides() }); }
+async function plan() { const p = need(); return buildPlan(p, await environmentFor(p.location), { priceOverrides: overrides(), checkins: load().checkins }); }
 
 // ── downloads via the artifact "downloads" capability ──
 async function save(filename, data) {
@@ -207,12 +208,15 @@ export async function localApi(path, { method = 'GET', body, form } = {}) {
     case 'GET /routines': need(); return s.routines.map(({ plan: _p, ...r }) => r); // eslint-disable-line no-unused-vars
     case 'POST /routines': { const p = await plan(); const r = { id: Date.now(), name: (body?.name || '').trim() || `Routine ${new Date().toLocaleDateString()}`, created_at: new Date().toISOString(), plan: p }; s.routines.unshift(r); persist(); return { id: r.id, name: r.name }; }
     case 'DELETE /routines/:id': s.routines = s.routines.filter((r) => r.id !== id); persist(); return { deleted: true };
+    case 'GET /research': return { refs: REFS, ingredients: INGREDIENT_REFS };
     case 'GET /checkins': need(); return s.checkins.map(({ photo, ...c }) => ({ ...c, has_photo: !!photo })).sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
     case 'POST /checkins': {
       const p = need(); const f = Object.fromEntries(form.entries()); const n = (k) => (f[k] ? Number(f[k]) : null);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date || '')) throw new HttpError(400, 'Invalid date');
       const env = await environmentFor(p.location);
-      const c = { id: Date.now(), date: f.date, overall: n('overall'), oiliness: n('oiliness'), dryness: n('dryness'), redness: n('redness'), breakouts: f.breakouts !== undefined ? n('breakouts') : null, routine_done: f.routineDone || null, notes: f.notes || null, env_snapshot: env ? { humidity: env.current?.humidity, uv: env.days[0]?.uvMax, aqi: env.air?.aqi, temp: env.current?.temp } : null };
+      const c = { id: Date.now(), date: f.date, overall: n('overall'), oiliness: n('oiliness'), dryness: n('dryness'), redness: n('redness'), breakouts: f.breakouts !== undefined ? n('breakouts') : null, routine_done: f.routineDone || null, notes: f.notes || null,
+        reactions: (f.reactions || '').split(',').filter((x) => ['stinging', 'redness', 'peeling', 'rash', 'dryness', 'breakouts', 'itchy_bumps'].includes(x)),
+        suspects: (f.suspects || '').split(',').filter(Boolean).slice(0, 5), env_snapshot: env ? { humidity: env.current?.humidity, uv: env.days[0]?.uvMax, aqi: env.air?.aqi, temp: env.current?.temp } : null };
       if (f.photo instanceof File && f.photo.size) c.photo = await resizePhoto(f.photo);
       s.checkins.push(c); persist(); return { id: c.id };
     }

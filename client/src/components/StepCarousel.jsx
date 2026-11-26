@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, X, AlertTriangle, Repeat2, Info } from 'lucide-react';
 import { ProductImage, BuyButtons } from './Shop.jsx';
 import { ProductArt } from './Pack.jsx';
+import Proof from './Proof.jsx';
+import { INGREDIENT_REFS } from '../../../server/data/research.js';
 import { ScoreBreakdown, EvidenceBadge, Disclosure } from './ui.jsx';
 import { priceLabel } from '../lib/format.js';
 
@@ -11,6 +13,13 @@ export const shortWhy = (why = '') => {
   const main = why.split(/\s*Trade-off:/)[0].replace(/\.$/, '');
   const parts = main.split(';').map((x) => x.trim()).filter(Boolean).slice(0, 2);
   return parts.map((x) => x.charAt(0).toUpperCase() + x.slice(1)).join('. ');
+};
+
+/** The studies behind the main reason shown on the card (concern fit first, then efficacy). */
+export const cardProof = (p) => {
+  const b = p?.breakdown || {};
+  for (const k of ['concerns', 'efficacy', 'skinType', 'environment']) { const v = Object.values(b[k]?.proof || {}); if (v.length) return [...new Set(v.flat())].slice(0, 3); }
+  return [];
 };
 
 export function WhySheet({ p, onClose }) {
@@ -30,7 +39,7 @@ export function WhySheet({ p, onClose }) {
         </div>
         {p.keyActives?.length > 0 && (
           <div className="mt-4"><p className="eyebrow mb-2">What's inside that matters</p>
-            <ul className="space-y-1.5">{p.keyActives.slice(0, 5).map((a) => <li key={a.id} className="flex items-center justify-between gap-2 text-sm"><span className="font-semibold">{a.name.replace(/ \(.*\)/, '')}{a.concentration ? ` ${a.concentration}%` : ''}</span><EvidenceBadge level={a.evidence} /></li>)}</ul>
+            <ul className="space-y-2">{p.keyActives.slice(0, 5).map((a) => <li key={a.id} className="text-sm"><div className="flex items-center justify-between gap-2"><span className="font-semibold">{a.name.replace(/ \(.*\)/, '')}{a.concentration ? ` ${a.concentration}%` : ''}</span><EvidenceBadge level={a.evidence} /></div><Proof ids={INGREDIENT_REFS[a.id]} label="Proof" /></li>)}</ul>
           </div>
         )}
         {p.warnings?.length > 0 && <ul className="mt-4 space-y-1.5">{p.warnings.map((w) => <li key={w} className="flex gap-2 rounded-[6px] border-2 border-[#111] bg-sun p-2 text-xs font-semibold text-[#111]"><AlertTriangle size={14} className="mt-0.5 shrink-0" />{w}</li>)}</ul>}
@@ -71,7 +80,7 @@ function StepCard({ s, i, n, onWhy }) {
                 <span className={`mt-1 w-fit rounded-[5px] border-2 border-[#111] px-1.5 py-0.5 font-mono text-[10px] font-extrabold uppercase text-[#111] ${p.score >= 75 ? 'bg-[#3ddc97]' : 'bg-[#ffd23f]'}`}>{matchLabel(p.score)}</span>
               </div>
             </div>
-            <p className="mt-3 text-sm font-medium leading-relaxed">{shortWhy(p.why)}.</p>
+            <div className="mt-3 text-sm font-medium leading-relaxed">{shortWhy(p.why)}.<Proof ids={cardProof(p)} label="Proof" /></div>
             {s.note && <p className="mt-2 rounded-[6px] border-2 border-[#111] bg-sun px-3 py-1.5 font-mono text-xs font-bold uppercase text-[#111]">{s.note}</p>}
             <div className="mt-3"><BuyButtons p={p} /></div>
             <div className="mt-4 flex items-center justify-between border-t-[2.5px] border-dashed border-line pt-3 text-sm font-extrabold uppercase">

@@ -25,6 +25,8 @@ GlowCast builds a morning and night skincare routine around your skin and the **
 | **444 affordable products** | Pilgrim, Plum, Minimalist, Chemist at Play, Dot & Key, Deconstruct, Foxtale, The Derma Co, Dr. Sheth's, Re'equil, Aqualogica, Mamaearth, Simple and Cetaphil India, with MRP from each brand's website. |
 | **Ingredient analysis** | What each active does, its evidence level (strong / moderate / limited), who should avoid it, and conflicts between products (for example retinoid + AHA). Products without a checked full ingredient list are flagged and scored on the key actives the brand names. |
 | **Check-ins** | Daily skin notes with optional photos and trend charts. Each entry stores that day's weather. |
+| **Research-backed personalisation** | An optional *Make it more accurate* section covers age and hormones (period-linked and jawline acne, PCOS, menopause), daily life (stress, air-conditioning, hard water, helmet or mask, swimming), skin tolerance (past reactions to retinoids, acids, vitamin C and benzoyl peroxide) and skin tone (Fitzpatrick, dark marks). Season comes from the date and your area. Every change links to its studies (**Proof**). |
+| **Learns from check-ins** | Report stinging, redness, dryness or breakouts and optionally the product you suspect. That product is paused for 4 weeks, the same type of active scores lower, and strong-active nights are reduced. Each change is dated and explained. |
 | **Safety filters** | Pregnancy, breastfeeding, isotretinoin, eczema, rosacea, allergies, fragrance-free and vegan. Products that don't pass are removed, with the reason shown. |
 
 ## How it works

@@ -1,7 +1,22 @@
 import { useState } from 'react';
 import { Camera, Loader2, Trash2, Check } from 'lucide-react';
 import { api, useApi, fileUrl } from '../lib/api.js';
-import { Skeleton, ErrorState, Notice, Disclosure } from '../components/ui.jsx';
+import { Skeleton, ErrorState, Notice, Disclosure, MultiChips } from '../components/ui.jsx';
+import { usePlan } from '../lib/plan.js';
+import { useProfile } from '../lib/profile.jsx';
+import Proof from '../components/Proof.jsx';
+
+const REACTIONS = [['stinging', 'Stinging / burning'], ['redness', 'Redness'], ['peeling', 'Peeling / flaking'], ['rash', 'Rash / itchy'], ['dryness', 'Dry / tight'], ['breakouts', 'New breakouts'], ['itchy_bumps', 'Small itchy bumps']];
+const RX_LABEL = Object.fromEntries(REACTIONS);
+
+/** The products currently in the user's routine (top pick of each step), for "which product do you suspect?". */
+function routineProducts(plan) {
+  if (!plan) return [];
+  const steps = [...plan.am, ...plan.pm.base.filter((s) => !s.rotation), ...Object.values(plan.pm.nights || {})];
+  const seen = new Map();
+  for (const s of steps) { const p = s.products?.[0]; if (p?.sourceId && !seen.has(p.sourceId)) seen.set(p.sourceId, p); }
+  return [...seen.values()];
+}
 import { today } from '../lib/format.js';
 
 const METRICS = [['overall', 'Overall', 'How happy are you with your skin?', true], ['oiliness', 'Oiliness', '1 = not oily, 5 = very oily'], ['dryness', 'Dryness / tightness', '1 = none, 5 = very dry'], ['redness', 'Redness / irritation', '1 = none, 5 = a lot']];
@@ -38,7 +53,10 @@ function Trend({ rows, k, label, better = 'low' }) {
 
 export default function Progress() {
   const list = useApi('/checkins');
-  const blank = { date: today(), overall: null, oiliness: null, dryness: null, redness: null, breakouts: '', routineDone: 'both', notes: '' };
+  const blank = { date: today(), overall: null, oiliness: null, dryness: null, redness: null, breakouts: '', routineDone: 'both', notes: '', reactions: [], suspects: [] };
+  const { data: plan } = usePlan();
+  const { refreshPlan } = useProfile();
+  const mine = routineProducts(plan);
   const [f, setF] = useState(blank);
   const [photo, setPhoto] = useState(null);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState(null); const [ok, setOk] = useState(false);
@@ -46,9 +64,9 @@ export default function Progress() {
   const submit = async (e) => {
     e.preventDefault(); setBusy(true); setErr(null); setOk(false);
     const fd = new FormData();
-    Object.entries(f).forEach(([k, v]) => { if (v != null && v !== '') fd.append(k, v); });
+    Object.entries(f).forEach(([k, v]) => { if (Array.isArray(v)) { if (v.length) fd.append(k, v.join(',')); } else if (v != null && v !== '') fd.append(k, v); });
     if (photo) fd.append('photo', photo);
-    try { await api('/checkins', { method: 'POST', form: fd }); setF(blank); setPhoto(null); setOk(true); list.reload(); } catch (x) { setErr(x); }
+    try { await api('/checkins', { method: 'POST', form: fd }); setF(blank); setPhoto(null); setOk(true); list.reload(); refreshPlan(); } catch (x) { setErr(x); }
     setBusy(false);
   };
   const rows = list.data || [];
@@ -71,6 +89,15 @@ export default function Progress() {
         <div className="flex flex-wrap gap-2">
           <label className="btn-ghost btn-sm cursor-pointer"><Camera size={14} />{photo ? photo.name.slice(0, 18) : 'Add photo'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] || null)} /></label>
         </div>
+        <div><span className="label">Anything new since last time?</span>
+          <MultiChips values={f.reactions} onChange={(v) => setF({ ...f, reactions: v, suspects: v.length ? f.suspects : [] })} options={REACTIONS} />
+          {f.reactions.some((r) => r !== 'dryness') && mine.length > 0 && (
+            <div className="mt-3"><span className="label !mb-1">Which product do you suspect? (optional)</span>
+              <p className="hint mb-2">We'll pause only that product for 4 weeks and go gentler on the same type of active.<Proof ids={['mukherjee2006', 'yentzer2009']} label="Why" /></p>
+              <MultiChips values={f.suspects} onChange={(v) => setF({ ...f, suspects: v })} options={mine.map((p) => [p.sourceId, `${p.brand} ${p.name.length > 34 ? `${p.name.slice(0, 32)}…` : p.name}`])} />
+            </div>
+          )}
+        </div>
         <input className="input" maxLength={2000} value={f.notes} onChange={(e) => setF({ ...f, notes: e.target.value })} placeholder="Note (optional): new product, stress, period…" />
         <Disclosure title="More details (oiliness, redness, breakouts…)">
           <div className="space-y-4">
@@ -87,7 +114,7 @@ export default function Progress() {
         </Disclosure>
         <p className="hint">Photos stay private to you and are never sent to AI.</p>
         {err && <ErrorState error={err} title="Check-in not saved" />}
-        {ok && <p className="flex items-center gap-1 text-sm text-emerald-700"><Check size={16} />Saved with today's weather.</p>}
+        {ok && <p className="flex items-center gap-1 text-sm font-semibold text-emerald-700"><Check size={16} />Saved with today's weather. Your routine has re-learned from it — see “Tuned for you” on Today.</p>}
         <button className="btn-primary w-full" disabled={busy || !f.overall}>{busy && <Loader2 size={16} className="animate-spin" />}Save check-in</button>
       </form>
 
@@ -107,9 +134,10 @@ export default function Progress() {
             <li key={r.id} className="card flex gap-3 !p-3">
               {r.has_photo && <a href={fileUrl(`/checkins/${r.id}/photo`)} target="_blank" rel="noreferrer"><img src={fileUrl(`/checkins/${r.id}/photo`)} alt={`Skin photo ${r.date}`} className="h-16 w-16 rounded-lg object-cover" loading="lazy" /></a>}
               <div className="min-w-0 flex-1 text-sm">
-                <div className="flex justify-between"><strong>{r.date}</strong><button aria-label="Delete check-in" className="text-stone-400 hover:text-rose-600" onClick={async () => { await api(`/checkins/${r.id}`, { method: 'DELETE' }); list.reload(); }}><Trash2 size={14} /></button></div>
+                <div className="flex justify-between"><strong>{r.date}</strong><button aria-label="Delete check-in" className="text-stone-400 hover:text-rose-600" onClick={async () => { await api(`/checkins/${r.id}`, { method: 'DELETE' }); list.reload(); refreshPlan(); }}><Trash2 size={14} /></button></div>
                 <p className="text-stone-600 dark:text-stone-400">{[r.overall && `overall ${r.overall}/5`, r.oiliness && `oil ${r.oiliness}`, r.dryness && `dry ${r.dryness}`, r.redness && `red ${r.redness}`, r.breakouts != null && `${r.breakouts} breakouts`, r.routine_done && `routine: ${r.routine_done}`].filter(Boolean).join(' · ')}</p>
                 {r.env_snapshot && <p className="hint">Weather: {r.env_snapshot.temp != null ? `${Math.round(r.env_snapshot.temp)}°C` : ''} · RH {r.env_snapshot.humidity ?? '–'}% · UV {r.env_snapshot.uv ?? '–'} · AQI {r.env_snapshot.aqi ?? '–'}</p>}
+                {r.reactions?.length > 0 && <p className="mt-1 font-semibold">Reported: {r.reactions.map((x) => RX_LABEL[x] || x).join(', ')}{r.suspects?.length ? ` · suspected ${r.suspects.length} product${r.suspects.length > 1 ? 's' : ''}` : ''}</p>}
                 {r.notes && <p className="mt-1">{r.notes}</p>}
               </div>
             </li>))}</ul>

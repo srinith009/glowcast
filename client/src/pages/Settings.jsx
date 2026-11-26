@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Pencil, Download, Trash2, Loader2, ChevronRight, ListChecks, CalendarDays, FileText } from 'lucide-react';
+import { Pencil, Download, Trash2, Loader2, ChevronRight, ListChecks, CalendarDays, FileText, Sparkles, BookOpen } from 'lucide-react';
 import { api } from '../lib/api.js';
 import { useProfile } from '../lib/profile.jsx';
 import { Notice, FileLink, Disclosure } from '../components/ui.jsx';
@@ -43,9 +43,11 @@ export default function Settings() {
       </div>
 
       <div className="card overflow-hidden !p-0 divide-y divide-line">
+        <Row to="/more" icon={Sparkles}>Make it more accurate</Row>
         <Row to="/report" icon={FileText}>Skin report (PDF)</Row>
         <Row to="/routine" icon={ListChecks}>Full routine, ingredients to avoid & tips</Row>
         <Row to="/week" icon={CalendarDays}>Week plan</Row>
+        <Row to="/research" icon={BookOpen}>The research behind GlowCast</Row>
       </div>
 
       <section id="area" className="card space-y-3 !p-5">

@@ -158,3 +158,64 @@ test('key-actives-only sunscreen uses the label SPF and PA rating', () => {
   assert.ok(r.breakdown.efficacy.pros.some((x) => /SPF 50/.test(x)));
   assert.ok(r.breakdown.efficacy.pros.some((x) => /PA\+\+\+/.test(x)) || r.breakdown.efficacy.reasons.some((x) => /PA\+\+\+/.test(x)));
 });
+
+const { learnFromCheckins } = await import('../src/services/personal.js');
+const { seasonFor, deepCompleteness } = await import('../src/services/profile.js');
+const { REFS, INGREDIENT_REFS } = await import('../data/research.js');
+
+test('research library: every referenced study exists and links to PubMed', () => {
+  for (const ids of Object.values(INGREDIENT_REFS)) for (const id of ids) assert.ok(REFS[id], id);
+  for (const r of Object.values(REFS)) { assert.match(r.url, /^https:\/\/pubmed\.ncbi\.nlm\.nih\.gov\/\d+\/$/); assert.ok(r.finding.length > 20); }
+});
+
+test('deeper profile: past reactions exclude or soften matching actives, with proof', () => {
+  const retinol = product({ name: 'Retinol 0.3% Serum', inci: 'Aqua, Squalane, Retinol, Glycerin, Phenoxyethanol' });
+  const pr = baseProfile(); pr.deep = { reactions: { retinoid: 'bad' } };
+  const s = scoreProduct(retinol, ctx(pr));
+  assert.equal(s.excluded, true);
+  assert.deepEqual(s.exclusionProof['You had a bad reaction to retinoids before'], ['mukherjee2006']);
+  const mild = baseProfile(); mild.deep = { reactions: { retinoid: 'mild' } };
+  const m = scoreProduct(retinol, ctx(mild));
+  assert.equal(m.excluded, false);
+  assert.ok(m.breakdown.skinType.cons.some((x) => /irritated you a little/.test(x)));
+  const bak = product({ name: 'Bakuchiol Serum', inci: 'Aqua, Squalane, Bakuchiol, Glycerin' });
+  assert.ok(scoreProduct(bak, ctx(mild)).breakdown.skinType.proof['Bakuchiol: similar anti-aging results to retinol with less stinging']);
+});
+
+test('skin that marks easily: strong acids score lower, mark-fading actives higher', () => {
+  const peel = product({ name: '30% AHA Peeling Solution', inci: 'Glycolic Acid (30%), Aqua, Salicylic Acid' });
+  const base = baseProfile(); const pih = baseProfile(); pih.deep = { fitzpatrick: '5', darkMarks: 'yes' };
+  assert.ok(scoreProduct(peel, ctx(pih)).breakdown.skinType.score < scoreProduct(peel, ctx(base)).breakdown.skinType.score);
+  const nia = product({ name: 'Niacinamide 5% Serum', inci: 'Aqua, Niacinamide, Glycerin' });
+  assert.ok(scoreProduct(nia, ctx(pih)).breakdown.concerns.score >= scoreProduct(nia, ctx(base)).breakdown.concerns.score);
+});
+
+test('check-in learning: a suspected product is paused, its active type softened, retinoid nights reduced', () => {
+  const ret = product({ name: 'Retinol Serum', inci: 'Aqua, Retinol, Glycerin' }); ret.id = 7; ret.source_id = 'x-retinol';
+  const other = product({ name: 'Retinal Serum', inci: 'Aqua, Retinal, Glycerin' }); other.id = 8; other.source_id = 'x-retinal';
+  const learned = learnFromCheckins([{ date: '2026-11-20', reactions: ['stinging', 'redness'], suspects: ['x-retinol'] }], [ret, other], '2026-11-26');
+  assert.ok(learned.blocked.has(7));
+  assert.ok(learned.classPenalty.has('retinoid'));
+  const pr = baseProfile();
+  const s = scoreProduct(ret, { ...ctx(pr), learned });
+  assert.equal(s.excluded, true);
+  const s2 = scoreProduct(other, { ...ctx(pr), learned });
+  assert.equal(s2.excluded, false);
+  assert.ok(s2.breakdown.skinType.cons.some((x) => /recently reacted/.test(x)));
+  const flags = profileFlags(pr);
+  const before = buildRotation(pr, flags, []).retinoidNights;
+  const after = buildRotation(pr, flags, [], { learned }).retinoidNights;
+  assert.ok(after < before);
+  // old check-ins (over 4 weeks) are ignored
+  assert.equal(learnFromCheckins([{ date: '2026-09-01', reactions: ['stinging'], suspects: ['x-retinol'] }], [ret], '2026-11-26').blocked.size, 0);
+});
+
+test('season and accuracy meter', () => {
+  assert.equal(seasonFor('2026-07-10', 19.07, 72.88).season, 'monsoon');
+  assert.equal(seasonFor('2026-01-10', 28.6, 77.2).season, 'winter');
+  assert.equal(seasonFor('2026-01-10', -33.9, 151.2).season, 'summer');
+  const p = baseProfile();
+  assert.equal(deepCompleteness(p).answered, 0);
+  p.deep = { ageGroup: '25_34', stress: 'high', fitzpatrick: '4' };
+  assert.ok(deepCompleteness(p).accuracy > deepCompleteness(baseProfile()).accuracy);
+});

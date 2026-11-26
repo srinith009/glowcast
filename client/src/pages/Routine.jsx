@@ -5,6 +5,7 @@ import { usePlan } from '../lib/plan.js';
 import { useProfile } from '../lib/profile.jsx';
 import { api, fileUrl, useApi } from '../lib/api.js';
 import { PageSkeleton, ErrorState, Notice, EvidenceBadge, Disclosure, FileLink } from '../components/ui.jsx';
+import Proof from '../components/Proof.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import { priceLabel } from '../lib/format.js';
 
@@ -105,7 +106,7 @@ export default function Routine() {
             <div className="mt-3 grid grid-cols-7 gap-1.5">
               {rot.template.map((d) => <div key={d.weekday} className={`rounded-lg px-1 py-2 text-center text-xs font-medium ${NIGHT_STYLE[d.night]}`}><div className="font-bold">{d.weekday}</div><div className="capitalize">{d.night}</div></div>)}
             </div>
-            {rot.notes.map((n) => <p key={n} className="hint mt-2">• {n}</p>)}
+            {rot.notes.map((n) => <div key={n} className="hint mt-2">• {n}<Proof ids={rot.noteRefs?.[n]} label="Proof" /></div>)}
           </div>
           {Object.entries(plan.pm.nights).map(([k, s]) => (
             <div key={k} className="card">
@@ -140,7 +141,7 @@ export default function Routine() {
       <section className="card">
         <h2 className="h-section flex items-center gap-2"><Salad size={18} className="text-emerald-500" />Diet & lifestyle</h2>
         <div className="mt-2 grid gap-3 sm:grid-cols-2">{plan.tips.map((t) => (
-          <div key={t.title} className="rounded-xl bg-sand-50 p-3 dark:bg-ink-700/50"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t.area}</span><EvidenceBadge level={t.evidence} /></div><h3 className="mt-1 font-medium">{t.title}</h3><p className="text-sm text-stone-600 dark:text-stone-400">{t.text}</p></div>
+          <div key={t.title} className="rounded-xl bg-sand-50 p-3 dark:bg-ink-700/50"><div className="flex items-center justify-between gap-2"><span className="text-xs font-semibold uppercase tracking-wide text-stone-500">{t.area}</span><EvidenceBadge level={t.evidence} /></div><h3 className="mt-1 font-medium">{t.title}</h3><div className="text-sm text-stone-600 dark:text-stone-400">{t.text}<Proof ids={t.refs} /></div></div>
         ))}</div>
       </section>
 

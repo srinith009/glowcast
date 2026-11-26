@@ -41,6 +41,29 @@ export const ProfileSchema = z.object({
     alcohol: z.enum(['none', 'occasional', 'weekly', 'daily']).default('none'),
     caffeineCups: z.number().min(0).max(15).default(1),
   }),
+  // Optional "Make it more accurate" answers. Every field can stay blank ('' / null / []).
+  deep: z.object({
+    ageGroup: z.enum(['', 'u18', '18_24', '25_34', '35_44', '45_54', '55p']).default(''),
+    cycle: z.enum(['', 'regular', 'irregular', 'none', 'na']).default(''),
+    cycleFlares: z.enum(['', 'yes', 'no', 'unsure']).default(''),
+    pcos: z.enum(['', 'yes', 'no', 'unsure']).default(''),
+    menopause: z.enum(['', 'no', 'peri', 'post']).default(''),
+    acneZones: z.array(z.enum(['forehead', 'cheeks', 'nose', 'jawline', 'chest_back'])).max(5).default([]),
+    stress: z.enum(['', 'low', 'medium', 'high']).default(''),
+    acHours: z.number().min(0).max(24).nullable().default(null),
+    hardWater: z.enum(['', 'yes', 'no', 'unsure']).default(''),
+    helmetMask: z.enum(['', 'daily', 'sometimes', 'never']).default(''),
+    swim: z.enum(['', 'yes', 'no']).default(''),
+    reactions: z.object({
+      retinoid: z.enum(['', 'fine', 'mild', 'bad', 'never']).default(''),
+      acids: z.enum(['', 'fine', 'mild', 'bad', 'never']).default(''),
+      vitamin_c: z.enum(['', 'fine', 'mild', 'bad', 'never']).default(''),
+      bpo: z.enum(['', 'fine', 'mild', 'bad', 'never']).default(''),
+    }).default({}),
+    stingFreq: z.enum(['', 'rarely', 'sometimes', 'often']).default(''),
+    fitzpatrick: z.enum(['', '1', '2', '3', '4', '5', '6']).default(''),
+    darkMarks: z.enum(['', 'yes', 'no', 'unsure']).default(''),
+  }).default({}),
   location: z.object({
     lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180),
     name: z.string().max(120).default(''), country: z.string().max(80).nullable().optional(), timezone: z.string().max(60).nullable().optional(),
@@ -65,6 +88,55 @@ export function profileFlags(p) {
   if (p.lifestyle.makeup === 'daily') flags.add('makeup_daily');
   if (p.lifestyle.smoking !== 'no') flags.add('smoker');
   if (p.diet.sugar === 'daily' || p.diet.dairy === 'daily' || p.diet.oily === 'daily') flags.add('high_glycemic_diet');
+  // ── optional deeper answers ──
+  const d = p.deep || {};
+  if (d.stingFreq === 'often') { flags.add('sensitive'); flags.add('reactive'); }
+  if (d.ageGroup === 'u18') flags.add('age_teen');
+  if (['25_34', '35_44', '45_54', '55p'].includes(d.ageGroup)) flags.add('age_25p');
+  if (['35_44', '45_54', '55p'].includes(d.ageGroup)) flags.add('age_35p');
+  if (['45_54', '55p'].includes(d.ageGroup)) flags.add('age_45p');
+  if (d.cycleFlares === 'yes') flags.add('cycle_flares');
+  if (d.pcos === 'yes') flags.add('pcos');
+  if (['peri', 'post'].includes(d.menopause)) flags.add('menopause');
+  if ((d.acneZones || []).includes('jawline') && p.skin.concerns.includes('acne')) flags.add('jawline_acne');
+  if ((d.acneZones || []).includes('forehead') || (d.acneZones || []).includes('chest_back')) flags.add('acne_forehead_chest');
+  if (d.stress === 'high') flags.add('stress_high');
+  if (d.acHours != null && d.acHours >= 6) flags.add('ac_long');
+  if (d.hardWater === 'yes') flags.add('hard_water');
+  if (d.helmetMask === 'daily') flags.add('friction');
+  if (d.swim === 'yes') flags.add('swimmer');
+  for (const [k, v] of Object.entries(d.reactions || {})) { if (v === 'bad') flags.add(`tol_${k}_bad`); if (v === 'mild') flags.add(`tol_${k}_mild`); }
+  if (['4', '5', '6'].includes(d.fitzpatrick)) flags.add('tone_deep');
+  if (d.darkMarks === 'yes' || (flags.has('tone_deep') && p.skin.concerns.includes('acne'))) flags.add('pih_prone');
   if (p.prefs.fragranceFree || flags.has('sensitive')) flags.add('fragrance_free');
   return flags;
+}
+
+/** How much of the optional "Make it more accurate" section is filled in (shown as an accuracy meter). */
+export const DEEP_FIELDS = ['ageGroup', 'cycle', 'pcos', 'menopause', 'acneZones', 'stress', 'acHours', 'hardWater', 'helmetMask', 'swim', 'reactions', 'stingFreq', 'fitzpatrick', 'darkMarks'];
+export function deepCompleteness(p) {
+  const d = p.deep || {};
+  const answered = DEEP_FIELDS.filter((k) => {
+    const v = d[k];
+    if (k === 'reactions') return Object.values(v || {}).some(Boolean);
+    if (k === 'acneZones') return (v || []).length > 0 || !p.skin.concerns.includes('acne');
+    if (k === 'menopause') return !!v || ['u18', '18_24', '25_34'].includes(d.ageGroup);
+    if (k === 'pcos') return !!v || d.cycle === 'na';
+    return v !== '' && v != null;
+  }).length;
+  return { answered, total: DEEP_FIELDS.length, accuracy: Math.round(40 + (60 * answered) / DEEP_FIELDS.length) };
+}
+
+/** Season for a date and place. India uses the IMD calendar; elsewhere, meteorological seasons by hemisphere. */
+export function seasonFor(dateIso, lat, lon) {
+  const m = Number((dateIso || new Date().toISOString()).slice(5, 7));
+  if (lat != null && lon != null && lat > 6 && lat < 37.5 && lon > 68 && lon < 97.5) {
+    const s = m <= 2 ? 'winter' : m <= 5 ? 'summer' : m <= 9 ? 'monsoon' : 'post_monsoon';
+    const label = { winter: 'Winter (Jan–Feb)', summer: 'Summer (Mar–May)', monsoon: 'Monsoon (Jun–Sep)', post_monsoon: 'Post-monsoon (Oct–Dec)' }[s];
+    return { season: s, label, source: 'India Meteorological Department season calendar' };
+  }
+  const north = lat == null || lat >= 0;
+  const idx = Math.floor((m % 12) / 3); // 0 Dec–Feb, 1 Mar–May, 2 Jun–Aug, 3 Sep–Nov
+  const names = north ? ['winter', 'spring', 'summer', 'autumn'] : ['summer', 'autumn', 'winter', 'spring'];
+  return { season: names[idx], label: names[idx][0].toUpperCase() + names[idx].slice(1), source: 'Meteorological seasons' };
 }

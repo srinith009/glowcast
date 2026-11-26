@@ -19,6 +19,8 @@ import ProductDetail from './pages/ProductDetail.jsx';
 import Compare from './pages/Compare.jsx';
 import Progress from './pages/Progress.jsx';
 import Settings from './pages/Settings.jsx';
+import MoreAccurate from './pages/MoreAccurate.jsx';
+import Research from './pages/Research.jsx';
 import Report from './pages/Report.jsx';
 
 function RequireProfile({ children }) {
@@ -45,6 +47,8 @@ function App() {
             <Route path="/compare" element={<Compare />} />
             <Route path="/progress" element={<RequireProfile><Progress /></RequireProfile>} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/more" element={<RequireProfile><MoreAccurate /></RequireProfile>} />
+            <Route path="/research" element={<Research />} />
             <Route path="/edit-profile" element={<RequireProfile><Onboarding editing /></RequireProfile>} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -16,6 +16,10 @@
  */
 import { byId, EVIDENCE_WEIGHT } from './ingredients.js';
 import { convert, priceTier } from './fx.js';
+import { INGREDIENT_REFS } from '../../data/research.js';
+
+const ingRefs = (ing) => INGREDIENT_REFS[ing?.id] || [];
+const IRON_OXIDE = /iron oxides?|ci 7749[129]/i;
 
 export const WEIGHTS = { skinType: 15, concerns: 25, efficacy: 20, environment: 15, safety: 15, price: 10 };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -60,6 +64,10 @@ export function scoreProduct(product, ctx) {
   const B = {};
   const exclusions = [];
   const warnings = [];
+  const learned = ctx.learned || null;
+  const proof = {}; // reason text -> research ids (shown as "tap for proof")
+  const say = (arr, text, refs) => { arr.push(text); if (refs?.length) proof[text] = [...new Set([...(proof[text] || []), ...refs])]; };
+  const leaveOn = !['cleanser', 'first_cleanser'].includes(product.category);
 
   // ── Hard exclusions ──
   const allergyHits = allergyMatches(product, profile.skin.allergies);
@@ -73,7 +81,7 @@ export function scoreProduct(product, ctx) {
         aspirin_allergy: `${ing.name} is related to aspirin (salicylates)`,
         fragrance_free: flags.has('sensitive') && !profile.prefs.fragranceFree ? `Contains fragrance (${ing.name}); fragrance is the top cause of cosmetic allergy and your skin is sensitive` : `Contains fragrance (${ing.name}) and you asked for fragrance-free`,
       }[f] || `${ing.name} conflicts with your profile (${f})`;
-      if (!exclusions.includes(why)) exclusions.push(why);
+      if (!exclusions.includes(why)) { exclusions.push(why); if (f === 'pregnant') proof[why] = ['rau2024']; }
     }
   }
   if (flags.has('rx_retinoid') && a.classes.some((c) => ['retinoid', 'aha', 'bha'].includes(c))) exclusions.push('You already use a prescription retinoid — adding another retinoid or exfoliant should be cleared with your prescriber');
@@ -96,6 +104,14 @@ export function scoreProduct(product, ctx) {
     if (profile.prefs.vegan) why.push('you asked for vegan');
     if (why.length) exclusions.push(`We haven't checked this product's full ingredient list, and ${why.join('; ')}`);
   }
+  // Past reactions the user told us about (Make it more accurate → skin tolerance)
+  if (leaveOn) {
+    const cls = a.classes;
+    const tol = [['retinoid', cls.includes('retinoid'), 'retinoids'], ['acids', cls.some((c) => ['aha', 'bha'].includes(c)), 'exfoliating acids'], ['vitamin_c', a.keyActives.includes('ascorbic'), 'pure vitamin C (L-ascorbic acid)'], ['bpo', cls.includes('bpo'), 'benzoyl peroxide']];
+    for (const [k, has, label] of tol) if (has && flags.has(`tol_${k}_bad`)) { const t = `You had a bad reaction to ${label} before`; exclusions.push(t); proof[t] = k === 'retinoid' ? ['mukherjee2006'] : k === 'acids' ? ['kornhauser2010'] : []; }
+  }
+  // Learned from check-ins: a product the user linked to a reaction is paused for 4 weeks
+  if (learned?.blocked?.has(product.id)) exclusions.push(learned.blocked.get(product.id).reason);
 
   // ── 1. Skin-type fit (15) ──
   {
@@ -125,6 +141,21 @@ export function scoreProduct(product, ctx) {
       if (positives.some(({ ing }) => ['soothing', 'barrier'].includes(ing.class))) { s += 0.15; r.push('Soothing/barrier ingredients'); }
     }
     if (t === 'normal') { s += 0.15; r.push('No conflicts with normal skin'); }
+    // ── deeper profile ──
+    const strongAcid = a.matches.some((m) => ['glycolic', 'lactic', 'mandelic', 'salicylic'].includes(m.id) && (m.concentration ?? 0) >= 10) || /\bpeel(ing)?\b/i.test(product.name);
+    if (flags.has('pih_prone') && strongAcid) { s -= 0.2; say(r, 'High-strength acid: irritation can leave dark marks in skin that marks easily', ['davis2010', 'yin2014']); }
+    if (flags.has('tol_retinoid_mild') && a.classes.includes('retinoid')) { s -= 0.15; say(r, 'Retinoids irritated you a little before — start slowly', ['mukherjee2006']); }
+    if ((flags.has('tol_retinoid_bad') || flags.has('tol_retinoid_mild') || flags.has('reactive')) && a.keyActives.includes('bakuchiol')) { s += 0.2; say(r, 'Bakuchiol: similar anti-aging results to retinol with less stinging', ['dhaliwal2019']); }
+    if (flags.has('tol_acids_mild') && a.classes.some((c) => ['aha', 'bha'].includes(c))) { s -= 0.15; say(r, 'Acids irritated you a little before', ['kornhauser2010']); }
+    if (flags.has('tol_acids_mild') && a.classes.includes('pha') && !a.classes.some((c) => ['aha', 'bha'].includes(c))) { s += 0.1; say(r, 'PHA is a gentler exfoliant for acid-sensitive skin', ['kornhauser2010']); }
+    if (flags.has('tol_vitamin_c_mild') && a.keyActives.includes('ascorbic')) { s -= 0.15; say(r, 'Pure vitamin C stung you a little before; gentler derivatives score higher', ['telang2013']); }
+    if (flags.has('friction') && flags.has('acne_prone') && leaveOn && (tex === 'rich' || a.flags.comedogenicMax >= 3)) { s -= 0.15; say(r, 'Heavy texture under a daily helmet or mask can add to friction acne', ['mills1975', 'rudd2021']); }
+    if ((flags.has('age_45p') || flags.has('menopause')) && product.category === 'moisturizer') {
+      if (tex === 'rich' || positives.some(({ ing }) => ing.barrier || ing.occlusive)) { s += 0.15; say(r, 'Richer, barrier-supporting care for skin that gets drier with age', ['thornton2013']); }
+    }
+    if ((flags.has('stress_high') || flags.has('low_sleep')) && positives.some(({ ing }) => ['soothing', 'barrier'].includes(ing.class))) { s += 0.1; say(r, 'Barrier-supporting ingredients while stress or short sleep slows skin repair', flags.has('stress_high') ? ['garg2001'] : ['oyetakin2015']); }
+    if (learned?.classPenalty?.size && a.classes.some((c) => learned.classPenalty.has(c))) { s -= 0.25; say(r, 'Same type of active as a product you recently reacted to', ['mukherjee2006']); }
+    if (learned?.dry && product.category === 'moisturizer' && (tex === 'rich' || positives.some(({ ing }) => ing.barrier))) { s += 0.15; say(r, 'Your recent check-ins report dryness', ['chamlin2002']); }
     B.skinType = { score: Math.round(WEIGHTS.skinType * clamp(s)), max: WEIGHTS.skinType, reasons: r.length ? r : ['Neutral fit'] };
   }
 
@@ -143,15 +174,20 @@ export function scoreProduct(product, ctx) {
       if (c === 'dark_circles' && product.category === 'eye') best = Math.max(best, 1);
       const cov = clamp(best / 2.4) * (washOff ? 0.6 : 1);
       total += cov;
-      if (bestIng && cov > 0.2) found.push({ cov, text: `${CONCERN_LABEL[c]}: ${bestIng.name} (${bestIng.evidence.level} evidence)` });
+      if (bestIng && cov > 0.2) found.push({ cov, text: `${CONCERN_LABEL[c]}: ${bestIng.name} (${bestIng.evidence.level} evidence)`, refs: ingRefs(bestIng) });
     }
-    found.sort((x, y) => y.cov - x.cov).forEach((x) => r.push(x.text));
+    found.sort((x, y) => y.cov - x.cov).forEach((x) => say(r, x.text, x.refs));
     // sunscreen addresses pigmentation/aging as the single most effective prevention step
     let cov = total / concerns.length;
     if (product.category === 'sunscreen' && a.sun) {
       const sunHelps = concerns.filter((c) => ['pigmentation', 'aging', 'redness'].includes(c)).length;
-      if (sunHelps) { cov = Math.max(cov, 0.75); r.push('Daily broad-spectrum SPF is the best-evidenced step for pigmentation and photoaging'); }
+      if (sunHelps) { cov = Math.max(cov, 0.75); say(r, 'Daily broad-spectrum SPF is the best-evidenced step for pigmentation and photoaging', ['hughes2013', 'neagu2022']); }
     }
+    // ── deeper profile ──
+    const acneActive = a.keyActives.some((k) => ['salicylic', 'bpo', 'azelaic', 'retinol', 'retinal', 'hpr', 'niacinamide'].includes(k));
+    if ((flags.has('jawline_acne') || flags.has('cycle_flares') || flags.has('pcos')) && concerns.includes('acne') && acneActive) { cov += 0.1; say(r, 'Hormone-linked acne still responds to proven topical acne actives', flags.has('pcos') ? ['teede2023', 'reynolds2024'] : ['dreno2013', 'reynolds2024']); }
+    if (flags.has('pih_prone') && a.keyActives.some((k) => ['azelaic', 'niacinamide', 'retinol', 'retinal', 'tranexamic', 'alpha_arbutin'].includes(k)) && leaveOn) { cov += 0.1; say(r, 'Also helps fade the dark marks acne can leave', ['callender2022', 'davis2010']); }
+    if ((flags.has('age_25p') || flags.has('age_35p')) && concerns.includes('aging') && a.classes.includes('retinoid') && leaveOn) { cov += 0.1; say(r, 'Retinoids have the best evidence for fine lines', ['kafi2007', 'mukherjee2006']); }
     if (product.category === 'moisturizer' || product.category === 'first_cleanser') cov = Math.max(cov, 0.45);
     B.concerns = { score: Math.round(WEIGHTS.concerns * clamp(cov)), max: WEIGHTS.concerns, reasons: r.length ? r : ['No targeted actives for your concerns'] };
   }
@@ -170,8 +206,9 @@ export function scoreProduct(product, ctx) {
       else {
         s = 0.4;
         if (sun.spf >= 50) { s += 0.35; r.push(`SPF ${sun.spf}`); } else if (sun.spf >= 30) { s += 0.25; r.push(`SPF ${sun.spf}`); } else if (sun.spf) { s += 0.05; r.push(`SPF ${sun.spf} (below the recommended 30)`); } else { s += 0.1; r.push('SPF not stated in the source data — check the label'); }
-        if (sun.broadSpectrum) { s += 0.25; r.push('UVA filters present (broad-spectrum)'); } else { r.push('No UVA filter detected — UVB-only protection'); }
+        if (sun.broadSpectrum) { s += 0.25; say(r, 'UVA filters present (broad-spectrum)', ['hughes2013']); } else { r.push('No UVA filter detected — UVB-only protection'); }
       }
+      if (product.inci && IRON_OXIDE.test(product.inci) && (flags.has('tone_deep') || flags.has('pih_prone') || profile.skin.concerns.includes('pigmentation'))) { s += 0.1; say(r, 'Tinted with iron oxides: also blocks visible light, which darkens melasma and marks in deeper skin tones', ['mahmoud2010', 'castanedo2014']); }
     } else if (['cleanser', 'first_cleanser'].includes(product.category)) {
       s = 0.6; r.push('Cleansers are rinsed off, so actives have limited contact time');
       if (a.flags.harshSurfactant) { s -= 0.3; r.push('SLS can strip the barrier'); }
@@ -189,8 +226,8 @@ export function scoreProduct(product, ctx) {
           if (range && m.concentration != null) {
             if (m.concentration < range[0]) { v *= 0.6; r.push(`${ing.name} ${m.concentration}% (below the studied ${range[0]}–${range[1]}%)`); }
             else if (m.concentration > range[1]) { v *= 0.85; r.push(`${ing.name} ${m.concentration}% (above the usual ${range[0]}–${range[1]}%; more irritation, not proven more effective)`); }
-            else r.push(`${ing.name} ${m.concentration}% (within studied range) — ${ing.evidence.level} evidence`);
-          } else r.push(`${ing.name} — ${ing.evidence.level} evidence${m.concentration == null ? ', concentration not disclosed' : ''}`);
+            else say(r, `${ing.name} ${m.concentration}% (within studied range) — ${ing.evidence.level} evidence`, ingRefs(ing));
+          } else say(r, `${ing.name} — ${ing.evidence.level} evidence${m.concentration == null ? ', concentration not disclosed' : ''}`, ingRefs(ing));
           sum += v;
         }
         s = clamp(0.25 + (sum / Math.max(1, Math.min(keys.length, 3))) * 0.6 + Math.min(keys.length, 3) * 0.05);
@@ -238,6 +275,17 @@ export function scoreProduct(product, ctx) {
       if (e.dry && tex !== 'light') { s += 0.15; r.push('Non-foaming/creamy cleansers suit dry weather'); }
       if ((e.humid || e.hot) && (tex === 'light' || a.keyActives.includes('salicylic'))) { s += 0.2; r.push('Gel/clarifying cleanser for sweat and humidity'); }
     }
+    // ── indoor air, water and season ──
+    const hum = positives.some(({ ing }) => ing.humectant); const occ = positives.some(({ ing }) => ing.occlusive || ing.heavy || ing.class === 'emollient' || ing.barrier);
+    if (flags.has('ac_long') && product.category === 'moisturizer' && hum && occ) { s += 0.15; say(r, 'Humectant + emollient for long hours in air-conditioned, dry indoor air', ['engebretsen2016']); }
+    if (flags.has('hard_water') && product.category === 'cleanser') {
+      if (a.flags.harshSurfactant) { s -= 0.3; say(r, 'Harsh surfactant with hard water leaves more irritating residue', ['danby2018']); }
+      else if (positives.some(({ ing }) => ing.barrier || ing.humectant)) { s += 0.1; say(r, 'Gentle, hydrating cleanser suits hard water', ['danby2018', 'jabbarlopez2021']); }
+    }
+    const season = ctx.season?.season;
+    if (season === 'winter' && ['moisturizer', 'eye'].includes(product.category) && (tex === 'rich' || occ)) { s += 0.1; say(r, 'Winter: skin loses more water, so richer care helps', ['jiang2022']); }
+    if (['summer', 'monsoon'].includes(season) && ['moisturizer', 'sunscreen'].includes(product.category) && (tex === 'light' || tex === 'watery')) { s += 0.1; say(r, `${season === 'monsoon' ? 'Monsoon' : 'Summer'}: skin is oilier, so lighter textures feel better`, ['jiang2022']); }
+    if (e.pollution && product.category === 'first_cleanser') proof['Double cleansing removes particulate pollution and sunscreen'] = ['vierkotter2010'];
     if (!r.length) r.push('Neutral for today\'s conditions');
     B.environment = { score: Math.round(WEIGHTS.environment * clamp(s)), max: WEIGHTS.environment, reasons: r };
   }
@@ -294,11 +342,13 @@ export function scoreProduct(product, ctx) {
     v.cons = v.reasons.filter((r) => CON_RE.test(r));
     v.pros = v.reasons.filter((r) => !CON_RE.test(r) && !NEUTRAL_RE.test(r));
   }
+  for (const v of Object.values(B)) { const pr = {}; for (const t of v.reasons) if (proof[t]) pr[t] = proof[t]; if (Object.keys(pr).length) v.proof = pr; }
+  const exclusionProof = Object.fromEntries(exclusions.filter((t) => proof[t]).map((t) => [t, proof[t]]));
   const total = Object.values(B).reduce((acc, x) => acc + x.score, 0);
-  return { total, breakdown: B, excluded: exclusions.length > 0, exclusions, warnings: [...new Set(warnings)], price };
+  return { total, breakdown: B, excluded: exclusions.length > 0, exclusions, exclusionProof, warnings: [...new Set(warnings)], price };
 }
 
-const CON_RE = /(not checked|not confirmed|above the usual|may be too|may feel|too light|too much|below|above your|heavy|caution|contains a|harsh|drying|could not|irritat|uvb-only|no uva|no well-studied|no targeted|not stated|not available|essential oils|known contact allergens|sls|high-comedogenic|strong actives are more)/i;
+const CON_RE = /(recently reacted|stung you|high-strength acid|start slowly|harsh surfactant with hard water|not checked|not confirmed|above the usual|may be too|may feel|too light|too much|below|above your|heavy|caution|contains a|harsh|drying|could not|irritat|uvb-only|no uva|no well-studied|no targeted|not stated|not available|essential oils|known contact allergens|sls|high-comedogenic|strong actives are more)/i;
 const NEUTRAL_RE = /^(neutral|no safety flags|no conflicts|cleansers are rinsed off)/i;
 const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 

@@ -34,6 +34,16 @@ Aqualogica (22), Cetaphil India (15), Chemist at Play (15), Deconstruct (22), Do
 
 The earlier international catalogue (`products.obf.json`, `curation.json`, `images/`) is no longer used by the app.
 
+## Research library (`server/data/research.js`)
+
+50 sources (2 clinical guidelines, meta-analyses, systematic reviews, randomised trials and reviews), each looked up on PubMed on 2026-11-26 with its PMID, title, journal and year. Each has a one-line plain-language finding written for GlowCast and a PubMed link. They back:
+
+- **ingredient ratings** (`INGREDIENT_REFS`): for example niacinamide → Hakozaki 2002, Shalita 1995, Tanno 2000;
+- **every personalisation rule** in `scoring.js`, `recommend.js` and `personal.js`: age and hormones, stress and sleep, air-conditioning, hard water, helmet/mask friction, skin tone and dark marks, season, and tolerance to actives;
+- **learning from check-ins**.
+
+In the app, each reason shows a **Proof** chip that opens the studies. The full list is on the Research page (`/research`).
+
 ## Ingredient knowledge base (`server/data/ingredients.js`)
 
 About 60 hand-curated entries (actives, hydrators, UV filters and watch-outs) plus 10 conflict rules. Evidence levels are deliberately conservative. The main references they draw on:

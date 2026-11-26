@@ -16,7 +16,8 @@ export function ProfileProvider({ children }) {
   useEffect(() => { load(); api('/meta').then(setMeta).catch(() => {}); }, [load]);
 
   const save = async (p) => { const saved = await api('/profile', { method: 'PUT', body: p }); setProfile(saved); setPlanVersion((v) => v + 1); return saved; };
-  return <Ctx.Provider value={{ profile, setProfile, save, reload: load, error, meta, planVersion }}>{children}</Ctx.Provider>;
+  const refreshPlan = useCallback(() => setPlanVersion((v) => v + 1), []); // e.g. after a check-in, so the routine re-learns
+  return <Ctx.Provider value={{ profile, setProfile, save, reload: load, error, meta, planVersion, refreshPlan }}>{children}</Ctx.Provider>;
 }
 
 export const useProfile = () => useContext(Ctx);
