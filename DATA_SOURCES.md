@@ -13,19 +13,19 @@
 | Product search and import | **Open Beauty Facts**: https://world.openbeautyfacts.org | Open Database License (ODbL). Data is community-contributed, so ingredient lists can be incomplete or outdated. Every product links to its record. |
 
 | India area names & PIN codes | **GeoNames postal codes** (CC BY 4.0): https://download.geonames.org/export/zip/ | Compacted into `server/data/geo/` (155,541 places, 19k PIN codes). Coordinates are approximate and used only for weather. |
-| Product photos | Supplied by the site owner, one per product | Trimmed and centred on white 600 px squares in `server/data/photos/` (named by product `source_id`). The source of each photo is listed in `server/data/photo-credits.json` and credited on the product page. Products without a photo show drawn label art. |
+| Product photos | Supplied by the site owner, one per product (all 444) | Trimmed, centred on 480 px squares and saved as WebP. Stored as one packed file, `server/data/photos/photos.pack` + `photos.index.json`, which `client/scripts/prepare-data.mjs` unpacks into `/photos/<source_id>.webp` at build time (GitHub's web upload takes at most 100 files at once). A credit is shown on the product page when `server/data/photo-credits.json` has one. Products without a photo show drawn label art. |
 | Where-to-buy buttons | Store search URLs: amazon.in, flipkart.com, blinkit.com, zepto.com | Search links only. No affiliate tags, no scraping, no prices taken from these stores. |
 
 ## Product catalogue (`server/data/products.json`)
 
-**450 face products from 14 brands sold in India**, collected on 2026-11-26 from each brand's own website:
+**444 face products from 14 brands sold in India**, collected on 2026-11-26 from each brand's own website:
 
-Aqualogica (22), Cetaphil India (15), Chemist at Play (16), Deconstruct (22), Dot & Key (34), Dr. Sheth's (26), Foxtale (39), Mamaearth (69), Minimalist (34), Pilgrim (37), Plum (42), Re'equil (10), Simple (10), The Derma Co (74).
+Aqualogica (22), Cetaphil India (15), Chemist at Play (15), Deconstruct (22), Dot & Key (34), Dr. Sheth's (26), Foxtale (39), Mamaearth (66), Minimalist (34), Pilgrim (36), Plum (41), Re'equil (10), Simple (10), The Derma Co (74).
 
 - **What's included:** single, in-stock face products in six categories (cleanser, makeup remover / cleansing balm, serum and toner, eye, moisturiser, sunscreen). Combos, kits, freebies, minis, hair, body, lip, baby and makeup products are left out. Duplicate listings of the same product are merged.
 - **Name, size, MRP and link:** from each brand's public Shopify product feed (`/products.json`). The price is the MRP shown on the brand website on the capture date (the higher of list price and compare-at price). Cetaphil India's site has no prices, so those products show "Price in store".
 - **Full ingredient lists (36 products):** read from the brand's own product page where the page could be read normally: Foxtale and Cetaphil India, plus a few lists included in the Dot & Key and Dr. Sheth's feeds.
-- **Key actives only (414 products):** the other brand sites block automated page reads with a "verify your connection" check, which we do not bypass. For these, GlowCast records only the **key actives the brand itself names** in the product name or description (for example "10% Niacinamide", "Salicylic Acid, Cica, Ceramides"). Each is stored with its stated percentage and where it was found. Mentions such as "free from…", "unlike retinol" or "pair it with…" are ignored. A generic "Vitamin C" is recorded as *form not stated*.
+- **Key actives only (408 products):** the other brand sites block automated page reads with a "verify your connection" check, which we do not bypass. For these, GlowCast records only the **key actives the brand itself names** in the product name or description (for example "10% Niacinamide", "Salicylic Acid, Cica, Ceramides"). Each is stored with its stated percentage and where it was found. Mentions such as "free from…", "unlike retinol" or "pair it with…" are ignored. A generic "Vitamin C" is recorded as *form not stated*.
   - These products are clearly flagged **"Full ingredient list not checked"** on the product page and in the score breakdown, and they lose 15% of the safety points.
   - They are **hidden** for anyone with an allergy/irritant list, pregnancy / breastfeeding / trying to conceive, isotretinoin or a prescription retinoid, or the fragrance-free or vegan setting. A brand "fragrance-free" claim keeps a product visible for fragrance-free users.
   - Sunscreens without a full list are scored on the SPF and PA rating printed in the brand's product name and description. UV filters are shown as not checked.

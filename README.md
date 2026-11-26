@@ -22,7 +22,7 @@ GlowCast builds a morning and night skincare routine around your skin and the **
 | **Weekly rotation** | Night routines rotate retinoid, exfoliant and recovery nights. They re-plan as the 7-day forecast changes. |
 | **Skin Report PDF** | A one-page report card: the index, AQI with WHO-guideline multiples, weather, what it means for your skin, today's actions, the AM/PM routine and a 7-day outlook. |
 | **Shop** | Search products and ingredients. **Amazon · Flipkart · Blinkit · Zepto** buttons open a store search for the exact product name. There are no affiliate tags, and stores have no effect on rankings. |
-| **450 affordable products** | Pilgrim, Plum, Minimalist, Chemist at Play, Dot & Key, Deconstruct, Foxtale, The Derma Co, Dr. Sheth's, Re'equil, Aqualogica, Mamaearth, Simple and Cetaphil India, with MRP from each brand's website. |
+| **444 affordable products** | Pilgrim, Plum, Minimalist, Chemist at Play, Dot & Key, Deconstruct, Foxtale, The Derma Co, Dr. Sheth's, Re'equil, Aqualogica, Mamaearth, Simple and Cetaphil India, with MRP from each brand's website. |
 | **Ingredient analysis** | What each active does, its evidence level (strong / moderate / limited), who should avoid it, and conflicts between products (for example retinoid + AHA). Products without a checked full ingredient list are flagged and scored on the key actives the brand names. |
 | **Check-ins** | Daily skin notes with optional photos and trend charts. Each entry stores that day's weather. |
 | **Safety filters** | Pregnancy, breastfeeding, isotretinoin, eczema, rosacea, allergies, fragrance-free and vegan. Products that don't pass are removed, with the reason shown. |
@@ -121,8 +121,8 @@ glowcast/
 └── server/                     # engine + optional Express API
     ├── data/
     │   ├── ingredients.js      # evidence-graded ingredient knowledge base + conflict rules
-    │   ├── products.json       # 450 products from 14 brands (MRP, key actives / full INCI)
-    │   ├── photos/             # product photos (600 px, white background)
+    │   ├── products.json       # 444 products from 14 brands (MRP, key actives / full INCI)
+    │   ├── photos/             # photos.pack + index: 444 product photos, unpacked at build time
     │   ├── photo-credits.json  # source site + page for each photo
     │   └── geo/                # GeoNames India places + PIN codes
     ├── src/services/           # environment, skinImpact, ingredients, scoring,

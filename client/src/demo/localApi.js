@@ -20,10 +20,9 @@ import { renderPlanPdf } from '../../../server/src/services/pdf.js';
 import { setImageResolver } from '../../../server/src/services/recommend.js';
 import { buildIndex, searchPlaces } from '../../../server/src/services/places.js';
 
-// Product photos embedded as data URIs (server/data/photos, credited in photo-credits.json)
-const IMAGES = import.meta.glob('../../../server/data/photos/*.jpg', { eager: true, query: '?inline', import: 'default' });
-const imageBySource = Object.fromEntries(Object.entries(IMAGES).map(([k, v]) => [k.split('/').pop().replace('.jpg', ''), v]));
-setImageResolver((p) => imageBySource[p.source_id] || p.image_url || null);
+// Product photos: static files in /photos (unpacked at build time from server/data/photos/photos.pack)
+import PHOTO_INDEX from '../../../server/data/photos/photos.index.json';
+setImageResolver((p) => (PHOTO_INDEX[p.source_id] ? assetUrl(`photos/${p.source_id}.webp`) : p.image_url || null));
 
 // India area / PIN gazetteer, shipped beside the page as CSV files and loaded on first search
 let placesIndex = null;

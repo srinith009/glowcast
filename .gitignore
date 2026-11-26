@@ -12,3 +12,4 @@ server/data/*.db
 server/data/*.db-*
 server/uploads/*
 !server/uploads/.gitkeep
+client/public/photos/

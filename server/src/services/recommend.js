@@ -59,7 +59,7 @@ export function publicProduct(p) {
   const a = p.analysis;
   return {
     id: p.id, brand: p.brand, name: p.name, category: p.category, quantity: p.quantity, source: p.source, sourceUrl: p.source_url,
-    image: p.image || null, imageCredit: p.image ? (p.imageCredit || { site: 'Open Beauty Facts contributors (CC BY-SA)', page: p.source_url }) : null, sponsored: !!p.sponsored, affiliateUrl: p.affiliate_url || null,
+    image: p.image || null, imageCredit: p.image ? (p.imageCredit || null) : null, sponsored: !!p.sponsored, affiliateUrl: p.affiliate_url || null,
     texture: a.texture, sun: a.sun, ingredientsChecked: !a.partial,
     keyActives: a.keyActives.map((id) => {
       const m = a.matches.find((x) => x.id === id); const ing = byId.get(id);

@@ -110,6 +110,11 @@ for c in json.load(open('cet/cet.json')):
     out.append({'source':'brand','source_id':'cetaphil-'+re.sub(r'[^a-z0-9]+','-',n).strip('-')[:70],'source_url':c['url'],'brand':'Cetaphil','name':name,'category':cat,
       'quantity':(sz.group(1)+' '+sz.group(2).lower()) if sz else None,'inci':inci,'inci_source':c['url'] if inci else None,
       'key_actives':None if inci else extract(name,''),'claims':claims(name,''),'price':None,'image_hint':None})
+# keep source_ids unique (the photo pack is keyed by source_id; ids are cut to 90 characters)
+used=set()
+for r in out:
+    if r['source_id'] in used: r['source_id']=r['source_id'][:86]+'-2'
+    used.add(r['source_id'])
 # de-duplicate identical full INCI within a brand
 seen={}; final=[]
 for r in out:
