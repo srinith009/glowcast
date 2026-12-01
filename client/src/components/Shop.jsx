@@ -55,13 +55,15 @@ function ZoomablePhoto({ p }) {
 
 export function BuyButtons({ p, size = 'md' }) {
   const { profile } = useProfile();
-  const stores = storesFor(profile?.location?.country);
+  const stores = storesFor(profile?.location);
+  // Long store names (LOOKFANTASTIC) don't fit four across on a phone: use two columns then
+  const two = stores.length < 3 || stores.some((s) => (s.short || s.label).length > 9);
   return (
-    <div className={`grid gap-2 ${stores.length > 2 ? 'grid-cols-4' : 'grid-cols-2'}`}>
-      {stores.map((s) => (
+    <div className={`grid gap-2 ${two ? 'grid-cols-2' : stores.length === 3 ? 'grid-cols-3' : 'grid-cols-4'}`}>
+      {stores.map((s, i) => (
         <a key={s.id} href={s.url(p)} target="_blank" rel="noopener noreferrer" aria-label={`Find ${p.name} on ${s.label}`}
-          className={`nb-sm flex items-center justify-center rounded-[7px] px-1 font-extrabold uppercase tracking-tight transition hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 ${size === 'sm' ? 'py-1.5 text-[10px]' : 'py-2.5 text-[11px]'} ${s.cls}`}>
-          {s.label}
+          className={`nb-sm flex items-center justify-center rounded-[7px] px-1 font-extrabold uppercase tracking-tight transition hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 ${size === 'sm' ? 'py-1.5 text-[10px]' : 'py-2.5 text-[11px]'} ${two && stores.length % 2 && i === stores.length - 1 ? 'col-span-2' : ''} ${s.cls}`}>
+          {s.short || s.label}
         </a>
       ))}
     </div>
@@ -80,7 +82,7 @@ export function BuySheet({ p, onClose }) {
           <button onClick={onClose} className="btn-ghost btn-sm !p-2" aria-label="Close"><X size={16} /></button>
         </div>
         <ul className="mt-5 space-y-3">
-          {storesFor(profile?.location?.country).map((s) => (
+          {storesFor(profile?.location).map((s) => (
             <li key={s.id}><a href={s.url(p)} target="_blank" rel="noopener noreferrer" className={`nb flex items-center justify-between rounded-[8px] px-4 py-3.5 text-sm font-extrabold uppercase ${s.cls}`}>Search on {s.label}<ArrowUpRight size={18} /></a></li>
           ))}
         </ul>

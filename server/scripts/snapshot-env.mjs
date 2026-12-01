@@ -19,10 +19,19 @@ const CITIES = [
   ['Mysuru', 'Karnataka', 'India', 12.3, 76.64, 'Asia/Kolkata'], ['Ranchi', 'Jharkhand', 'India', 23.34, 85.31, 'Asia/Kolkata'], ['Dubai', 'Dubai', 'United Arab Emirates', 25.2, 55.27, 'Asia/Dubai'],
   ['Singapore', null, 'Singapore', 1.35, 103.82, 'Asia/Singapore'], ['London', 'England', 'United Kingdom', 51.51, -0.13, 'Europe/London'],
   ['New York', 'New York', 'United States', 40.71, -74.01, 'America/New_York'], ['Sydney', 'New South Wales', 'Australia', -33.87, 151.21, 'Australia/Sydney'],
+  ['Los Angeles', 'California', 'United States', 34.05, -118.24, 'America/Los_Angeles'], ['Chicago', 'Illinois', 'United States', 41.88, -87.63, 'America/Chicago'],
+  ['Houston', 'Texas', 'United States', 29.76, -95.37, 'America/Chicago'], ['Miami', 'Florida', 'United States', 25.76, -80.19, 'America/New_York'],
+  ['San Francisco', 'California', 'United States', 37.77, -122.42, 'America/Los_Angeles'], ['Seattle', 'Washington', 'United States', 47.61, -122.33, 'America/Los_Angeles'],
+  ['Manchester', 'England', 'United Kingdom', 53.48, -2.24, 'Europe/London'], ['Birmingham', 'England', 'United Kingdom', 52.49, -1.89, 'Europe/London'],
+  ['Edinburgh', 'Scotland', 'United Kingdom', 55.95, -3.19, 'Europe/London'], ['Toronto', 'Ontario', 'Canada', 43.65, -79.38, 'America/Toronto'],
+  ['Vancouver', 'British Columbia', 'Canada', 49.28, -123.12, 'America/Vancouver'], ['Montreal', 'Quebec', 'Canada', 45.5, -73.57, 'America/Toronto'],
+  ['Melbourne', 'Victoria', 'Australia', -37.81, 144.96, 'Australia/Melbourne'], ['Brisbane', 'Queensland', 'Australia', -27.47, 153.03, 'Australia/Brisbane'],
+  ['Perth', 'Western Australia', 'Australia', -31.95, 115.86, 'Australia/Perth'],
 ];
+const CODE = { India: 'IN', 'United States': 'US', 'United Kingdom': 'GB', Canada: 'CA', Australia: 'AU', 'United Arab Emirates': 'AE', Singapore: 'SG' };
 const out = { capturedAt: new Date().toISOString(), cities: [] };
 for (const [name, admin1, country, lat, lon, timezone] of CITIES) {
-  try { const env = await getEnvironment(lat, lon); out.cities.push({ name, admin1, country, lat, lon, timezone, env }); console.log('ok', name, env.errors); }
+  try { const env = await getEnvironment(lat, lon); out.cities.push({ name, admin1, country, countryCode: CODE[country] || null, lat, lon, timezone, env }); console.log('ok', name, env.errors); }
   catch (e) { console.log('FAIL', name, e.message); }
 }
 out.fx = await getRates();

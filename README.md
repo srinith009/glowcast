@@ -2,7 +2,7 @@
 
 **Skincare that checks the weather first.**
 
-GlowCast builds a morning and night skincare routine around your skin and the **live weather and air quality where you are**. Type your area or PIN code, answer four quick questions, and it tells you what to use today and why.
+GlowCast builds a morning and night skincare routine around your skin and the **live weather and air quality where you are**. Type your area (anywhere in the world, or an Indian PIN code), answer four quick questions, and it tells you what to use today and why. Products come from brands sold **where you live**: Indian brands in India, and global brands in the US, UK, Canada and Australia.
 
 **Live site → https://glowcast-yourskincare.vercel.app**
 
@@ -16,13 +16,14 @@ GlowCast builds a morning and night skincare routine around your skin and the **
 
 | | |
 |---|---|
-| **Your area, typed by hand** | One box takes an area name ("Banjara Hills", "Koramangala") or a 6-digit PIN code. It shows **live AQI, UV, humidity, temperature and wind** the moment you pick a place. The app never reads your device location. |
+| **Your area, typed by hand** | One box takes an area, town or city anywhere ("Banjara Hills", "Brooklyn", "Camden") or an Indian 6-digit PIN code. It shows **live AQI, UV, humidity, temperature and wind** the moment you pick a place. The app never reads your device location. |
 | **Skin Weather Index (0–100)** | Combines UV, air pollution, dry air, heat and wind into one number: Calm, Mild, High or Severe. One severe factor is enough to raise the level. |
 | **Today's routine** | One swipe card per step (cleanser, treatment, moisturiser, SPF) for AM and PM. Each card shows the product, price, a match label and a one-line reason. The science sits behind **Why?** |
 | **Weekly rotation** | Night routines rotate retinoid, exfoliant and recovery nights. They re-plan as the 7-day forecast changes. |
 | **Skin Report PDF** | A one-page report card: the index, AQI with WHO-guideline multiples, weather, what it means for your skin, today's actions, the AM/PM routine and a 7-day outlook. |
-| **Shop** | Search products and ingredients. **Amazon · Flipkart · Blinkit · Zepto** buttons open a store search for the exact product name. There are no affiliate tags, and stores have no effect on rankings. |
-| **444 affordable products** | Pilgrim, Plum, Minimalist, Chemist at Play, Dot & Key, Deconstruct, Foxtale, The Derma Co, Dr. Sheth's, Re'equil, Aqualogica, Mamaearth, Simple and Cetaphil India, with MRP from each brand's website. |
+| **Shop** | Search products and ingredients. Store buttons match your country: **Blinkit · Zepto · Amazon · Flipkart** in India, **Amazon · Target · Walmart · Ulta** in the US, **Amazon · Boots · Superdrug · LOOKFANTASTIC** in the UK, **Amazon · Walmart · Sephora** in Canada and **Amazon · LOOKFANTASTIC** in Australia. They open a store search for the exact product name. There are no affiliate tags, and stores have no effect on rankings. |
+| **India: 444 affordable products** | Pilgrim, Plum, Minimalist, Chemist at Play, Dot & Key, Deconstruct, Foxtale, The Derma Co, Dr. Sheth's, Re'equil, Aqualogica, Mamaearth, Simple and Cetaphil India, with MRP from each brand's website. |
+| **US, UK, Canada, Australia: 210 products** | CeraVe, The Ordinary, Cetaphil, Neutrogena, Bioderma, Eucerin, Vanicream, Paula's Choice, Drunk Elephant, Clinique, The INKEY List, COSRX, Beauty of Joseon, Anua and SKIN1004, from each brand's own website. Each product lists the countries it is sold in; sunscreens are country-specific (US FDA formulas, UK/Canada/Australia local versions). Prices show in your currency; The Ordinary uses its local UK/Canada/Australia price, others show the US price converted (≈). Elsewhere, you get the products sold in at least three of those countries. |
 | **Ingredient analysis** | What each active does, its evidence level (strong / moderate / limited), who should avoid it, and conflicts between products (for example retinoid + AHA). Products without a checked full ingredient list are flagged and scored on the key actives the brand names. |
 | **Check-ins** | Daily skin notes with optional photos and trend charts. Each entry stores that day's weather. |
 | **Research-backed personalisation** | An optional *Make it more accurate* section covers age and hormones (period-linked and jawline acne, PCOS, menopause), daily life (stress, air-conditioning, hard water, helmet or mask, swimming), skin tolerance (past reactions to retinoids, acids, vitamin C and benzoyl peroxide) and skin tone (Fitzpatrick, dark marks). Season comes from the date and your area. Every change links to its studies (**Proof**). |
@@ -38,8 +39,9 @@ GlowCast is **local-first**. The whole recommendation engine runs in your browse
   - Open-Meteo for weather, air quality and geocoding;
   - Frankfurter for exchange rates;
   - Open Beauty Facts for product search.
-- India area/PIN lookup uses a bundled GeoNames list of **155,541 places**.
-- If live data is blocked, the app uses a saved reading for the nearest of 33 cities and labels it **Saved reading**.
+- India area/PIN lookup uses a bundled GeoNames list of **155,541 places**; everywhere else uses Open-Meteo's place search.
+- Your country sets the product list, the currency and the store buttons (`server/src/services/markets.js`).
+- If live data is blocked, the app uses a saved reading for the nearest of 48 cities (India, US, UK, Canada, Australia, Dubai, Singapore) and labels it **Saved reading**.
 
 ### Match Score (0–100, deterministic)
 
@@ -68,7 +70,7 @@ levels:  Calm ≤ 25 · Mild ≤ 50 · High ≤ 75 · Severe > 75
 - **Engine:** plain JavaScript in `server/src/services/`. Vite bundles it into the web app. It also runs in the optional Express API.
 - **PDF:** html2canvas-pro + jsPDF in the browser.
 - **Hosting:** Vercel (static), with Vercel Web Analytics.
-- **Tests:** Node's built-in test runner. 14 engine tests.
+- **Tests:** Node's built-in test runner. 22 engine tests.
 
 ## Run it locally
 
@@ -123,10 +125,11 @@ glowcast/
 └── server/                     # engine + optional Express API
     ├── data/
     │   ├── ingredients.js      # evidence-graded ingredient knowledge base + conflict rules
-    │   ├── products.json       # 444 products from 14 brands (MRP, key actives / full INCI)
-    │   ├── photos/             # photos.pack + index: 444 product photos, unpacked at build time
+    │   ├── products.json       # 654 products: 444 India (14 brands) + 210 US/UK/CA/AU (15 brands), with markets per product
+    │   ├── photos/             # photos.pack + index: 654 product photos, unpacked at build time
     │   ├── photo-credits.json  # source site + page for each photo
     │   └── geo/                # GeoNames India places + PIN codes
+    ├── scripts/global/         # builds the US/UK/CA/AU catalogue from brand websites (see DATA_SOURCES.md)
     ├── src/services/           # environment, skinImpact, ingredients, scoring,
     │                           # recommend, places, profile, fx, obf, pdf, claude
     ├── scripts/                # brands/ (catalogue pipeline), snapshot-env, make-cutouts

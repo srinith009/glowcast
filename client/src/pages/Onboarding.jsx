@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, MapPin, Search, Loader2, Check, Lock } from 'lucide-react';
 import { useProfile } from '../lib/profile.jsx';
 import { api } from '../lib/api.js';
-import { CONCERNS } from '../lib/format.js';
+import { CONCERNS, currencySymbol } from '../lib/format.js';
+import { currencyFor } from '../../../server/src/services/markets.js';
 import { Segmented, MultiChips, TagInput, Notice, ErrorState, Disclosure, AqiPill, Skeleton } from '../components/ui.jsx';
 import { Sun, Droplets, Thermometer, Wind } from 'lucide-react';
 import { Logo } from '../components/Layout.jsx';
@@ -21,7 +22,7 @@ const STEPS = [
   ['Your skin', 'Pick what fits best — you can change it later.'],
   ['Safety', 'Only used to filter out unsafe ingredients.'],
   ['Your day', 'Optional — makes the routine smarter.'],
-  ['Your area', 'Type your area or PIN code. We show its live air quality straight away.'],
+  ['Your area', 'Type your area, town or city (or an Indian PIN code). We show its live air quality straight away.'],
 ];
 const FREQ = [['rarely', 'Rarely'], ['weekly', 'Weekly'], ['daily', 'Daily']];
 
@@ -60,7 +61,7 @@ export function LiveConditions({ loc }) {
   );
 }
 
-/** One box: area name or 6-digit PIN. No automatic location detection. */
+/** One box: area / town / city anywhere, or an Indian 6-digit PIN. No automatic location detection. */
 export function AreaPicker({ value, onChange }) {
   const [q, setQ] = useState('');
   const [res, setRes] = useState([]);
@@ -73,7 +74,7 @@ export function AreaPicker({ value, onChange }) {
     if (t.length < 3 || (/^\d+$/.test(t) && t.length < 6)) { setRes([]); setMsg(null); return; }
     timer.current = setTimeout(async () => {
       setBusy(true); setMsg(null);
-      try { const r = await api(`/geocode?q=${encodeURIComponent(t)}`); setRes(r); if (!r.length) setMsg(/^\d{6}$/.test(t) ? 'No area found for that PIN code.' : 'No matching area. Try the locality name or your PIN code.'); }
+      try { const r = await api(`/geocode?q=${encodeURIComponent(t)}`); setRes(r); if (!r.length) setMsg(/^\d{6}$/.test(t) ? 'No area found for that PIN code.' : 'No matching place. Try your neighbourhood, town or city name.'); }
       catch (e) { setMsg(e.message); }
       setBusy(false);
     }, 300);
@@ -83,7 +84,7 @@ export function AreaPicker({ value, onChange }) {
     <div className="space-y-3">
       <div className="relative">
         <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
-        <input className="input !pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Area or PIN code, e.g. Banjara Hills or 500034" aria-label="Area or PIN code" autoComplete="postal-code" />
+        <input className="input !pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Banjara Hills, Brooklyn, Camden or 500034" aria-label="Area, town, city or PIN code" autoComplete="address-level2" />
         {busy && <Loader2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-stone-400" />}
       </div>
       {msg && <p className="text-sm text-amber-700 dark:text-amber-400">{msg}</p>}
@@ -91,7 +92,7 @@ export function AreaPicker({ value, onChange }) {
         <ul className="nb divide-y-2 divide-line overflow-hidden rounded-[8px] bg-surface">
           {res.map((r) => (
             <li key={`${r.name}${r.pin || ''}${r.lat}`}><button type="button" className="flex w-full items-start gap-2 px-3 py-2.5 text-left text-sm hover:bg-sun hover:text-[#111]"
-              onClick={() => { onChange({ lat: r.lat, lon: r.lon, name: [r.name, r.district || r.admin1].filter(Boolean).join(', ') + (r.pin ? ` ${r.pin}` : ''), country: r.country, timezone: r.timezone }); setRes([]); setQ(''); }}>
+              onClick={() => { onChange({ lat: r.lat, lon: r.lon, name: [r.name, r.district || r.admin1].filter(Boolean).join(', ') + (r.pin ? ` ${r.pin}` : ''), country: r.country, countryCode: r.countryCode || null, timezone: r.timezone }); setRes([]); setQ(''); }}>
               <MapPin size={15} className="mt-0.5 shrink-0 text-accent" />
               <span><span className="font-medium">{r.name}</span>{r.pin && <span className="text-stone-500"> · {r.pin}</span>}<span className="block text-xs text-stone-500">{[r.district, r.admin1, r.country].filter(Boolean).join(', ')}</span></span>
             </button></li>
@@ -148,7 +149,6 @@ export default function Onboarding({ editing = false }) {
         <label className="nb-sm flex items-center gap-2 rounded-[8px] bg-surface p-3 text-sm font-extrabold uppercase"><input type="checkbox" className="h-4 w-4 accent-[#111]" checked={p.prefs.fragranceFree} onChange={(e) => set('prefs', 'fragranceFree')(e.target.checked)} />Fragrance-free</label>
         <label className="nb-sm flex items-center gap-2 rounded-[8px] bg-surface p-3 text-sm font-extrabold uppercase"><input type="checkbox" className="h-4 w-4 accent-[#111]" checked={p.prefs.vegan} onChange={(e) => set('prefs', 'vegan')(e.target.checked)} />Vegan</label>
       </div>
-      <Q label="Max price per product (₹, optional)"><input type="number" min="0" inputMode="numeric" className="input" value={p.prefs.budgetMax ?? ''} placeholder="No limit" onChange={(e) => set('prefs', 'budgetMax')(e.target.value ? Number(e.target.value) : null)} /></Q>
       <p className="flex items-center gap-1.5 text-xs text-stone-500"><Lock size={12} />Health answers are stored as simple flags and never sent to AI.</p>
     </div>,
     <div key="day" className="space-y-5">
@@ -168,7 +168,13 @@ export default function Onboarding({ editing = false }) {
         </div>
       </Disclosure>
     </div>,
-    <AreaPicker key="area" value={p.location} onChange={(v) => setP((s) => ({ ...s, location: v, prefs: { ...s.prefs, currency: v.country && v.country !== 'India' ? s.prefs.currency : 'INR' } }))} />,
+    <div key="area" className="space-y-5">
+      <AreaPicker value={p.location} onChange={(v) => setP((s) => {
+        const currency = currencyFor(v);
+        return { ...s, location: v, prefs: { ...s.prefs, currency, budgetMax: currency === s.prefs.currency ? s.prefs.budgetMax : null } };
+      })} />
+      {p.location && <Q label={`Max price per product (${currencySymbol(p.prefs.currency)}, optional)`}><input type="number" min="0" inputMode="numeric" className="input" value={p.prefs.budgetMax ?? ''} placeholder="No limit" onChange={(e) => set('prefs', 'budgetMax')(e.target.value ? Number(e.target.value) : null)} /></Q>}
+    </div>,
   ];
 
   return (

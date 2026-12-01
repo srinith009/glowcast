@@ -14,7 +14,8 @@ import { analyzeProduct, findConflicts, searchIngredients, publicIngredient, byI
 import { scoreProduct, explainScore, WEIGHTS } from '../../../server/src/services/scoring.js';
 import { ProfileSchema, profileFlags } from '../../../server/src/services/profile.js';
 import { envFlags, skinImpacts, skinWeatherIndex } from '../../../server/src/services/skinImpact.js';
-import { buildPlan, loadProducts, publicProduct, DISCLAIMER } from '../../../server/src/services/recommend.js';
+import { buildPlan, loadProducts as loadAll, publicProduct, DISCLAIMER } from '../../../server/src/services/recommend.js';
+import { marketOf } from '../../../server/src/services/markets.js';
 import { aqiCategory, uvCategory, getEnvironment, geocode as liveGeocode, setIndiaIndex } from '../../../server/src/services/environment.js';
 import { searchObf, fetchObfProduct } from '../../../server/src/services/obf.js';
 import { renderPlanPdf } from '../../../server/src/services/pdf.js';
@@ -46,6 +47,7 @@ for (const p of catalogue) {
     quantity: p.quantity || null, inci: p.inci, inci_source: p.inci_source, key_actives: p.key_actives, claims: p.claims, labels: '[]', image_url: null,
     price_amount: price?.amount ?? null, price_currency: price?.currency ?? null, price_note: price?.note ?? null, price_source_url: price?.source_url ?? null,
     price_captured: price?.captured ?? null, price_origin: price ? 'brand' : null, sponsored: 0, affiliate_url: null,
+    markets: p.markets ? JSON.stringify(p.markets) : null, local_prices: p.local_prices ? JSON.stringify(p.local_prices) : null,
     analysis: JSON.stringify(analyzeProduct(p)), created_at: now,
   });
 }
@@ -68,6 +70,9 @@ const load = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.ge
 const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch { /* storage full or blocked: keep in memory */ } };
 
 try { (JSON.parse(localStorage.getItem('glowcast-demo-state'))?.imported || []).forEach(addProduct); } catch { /* none */ }
+
+// Products sold where the user lives (India: Indian brands; US/UK/CA/AU: global brands)
+const loadProducts = () => loadAll(marketOf(load().profile?.location));
 
 class HttpError extends Error { constructor(status, message, code) { super(message); this.status = status; this.code = code; } }
 const need = () => { const s = load(); if (!s.profile) throw new HttpError(404, 'No profile found. Complete onboarding first.', 'NO_PROFILE'); return s.profile; };
@@ -172,7 +177,7 @@ export async function localApi(path, { method = 'GET', body, form } = {}) {
   const id = Number(parts.find((x) => /^\d+$/.test(x)));
 
   switch (route) {
-    case 'GET /meta': return { claude: false, demo: false, currencies: CURRENCIES, weights: WEIGHTS, tiersUsd: TIERS_USD, disclaimer: DISCLAIMER, productCount: store.products.length };
+    case 'GET /meta': return { claude: false, demo: false, currencies: CURRENCIES, weights: WEIGHTS, tiersUsd: TIERS_USD, disclaimer: DISCLAIMER, productCount: loadProducts().length };
     case 'GET /profile': return need();
     case 'PUT /profile': {
       const r = ProfileSchema.safeParse(body);
@@ -196,7 +201,7 @@ export async function localApi(path, { method = 'GET', body, form } = {}) {
       const f = envFlags(env.days[0], env.current, env.air);
       return { ...env, impacts: skinImpacts(f), index: skinWeatherIndex(f) };
     }
-    case 'GET /demo/cities': return snapshots.cities.map(({ env, ...c }) => ({ ...c, countryCode: c.country === 'India' ? 'IN' : null })); // eslint-disable-line no-unused-vars
+    case 'GET /demo/cities': return snapshots.cities.map(({ env, ...c }) => ({ ...c, countryCode: c.countryCode || (c.country === 'India' ? 'IN' : null) })); // eslint-disable-line no-unused-vars
     case 'GET /demo/conditions': return s.conditions || null;
     case 'PUT /demo/conditions': s.conditions = body; persist(); return body;
     case 'GET /plan': return plan();

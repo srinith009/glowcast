@@ -6,6 +6,7 @@ import { useProfile } from '../lib/profile.jsx';
 import { Notice, FileLink, Disclosure } from '../components/ui.jsx';
 import { CONCERN_LABEL } from '../lib/format.js';
 import { AreaPicker } from './Onboarding.jsx';
+import { currencyFor } from '../../../server/src/services/markets.js';
 import DemoConditions from '../demo/DemoConditions.jsx';
 
 function Row({ to, icon: Icon, children }) {
@@ -29,7 +30,10 @@ export default function Settings() {
   };
   const setArea = async (loc) => {
     const { id, createdAt, updatedAt, ...rest } = profile; // eslint-disable-line no-unused-vars
-    await save({ ...rest, location: loc }); setAreaMsg(`Area changed to ${loc.name.split(',')[0]}.`);
+    const currency = currencyFor(loc);
+    const changed = currency !== rest.prefs?.currency;
+    await save({ ...rest, location: loc, prefs: { ...rest.prefs, currency, budgetMax: changed ? null : rest.prefs?.budgetMax ?? null } });
+    setAreaMsg(`Area changed to ${loc.name.split(',')[0]}.${changed ? ` Prices now show in ${currency}${rest.prefs?.budgetMax ? '; set your budget again under Edit answers' : ''}.` : ''}`);
   };
 
   if (!profile) return <Notice>No profile yet. <Link className="underline" to="/welcome">Start here</Link>.</Notice>;
@@ -66,7 +70,7 @@ export default function Settings() {
             <li>We count visits with Vercel Web Analytics: anonymous page views only (page, country, device type). No cookies, nothing from your answers.</li>
             <li>Health answers are stored as simple flags and used only to filter out unsafe ingredients.</li>
             <li>Only your area's rounded coordinates go to Open-Meteo to fetch weather and air quality.</li>
-            <li>Store buttons are plain searches on Blinkit, Zepto, Amazon and Flipkart. No affiliate links or paid rankings.</li>
+            <li>Store buttons are plain searches on stores in your country (for example Blinkit and Amazon in India, Boots in the UK, Target in the US). No affiliate links or paid rankings.</li>
           </ul>
         </Disclosure>
         <FileLink path="/profile/export" className="btn-ghost w-full"><Download size={16} />Download my data</FileLink>

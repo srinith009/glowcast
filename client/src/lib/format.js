@@ -10,6 +10,10 @@ export function money(amount, currency) {
   try { return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: amount >= 100 ? 0 : 2 }).format(amount); } catch { return `${amount} ${currency}`; }
 }
 
+export function currencySymbol(currency) {
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency }).formatToParts(0).find((x) => x.type === 'currency')?.value || currency; } catch { return currency; }
+}
+
 export function priceLabel(price) {
   if (!price) return 'Price in store';
   if (price.local != null) {

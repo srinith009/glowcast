@@ -5,6 +5,7 @@ import { profileFlags, deepCompleteness, seasonFor } from './profile.js';
 import { learnFromCheckins } from './personal.js';
 import { envFlags, skinImpacts, alertLevel, skinWeatherIndex } from './skinImpact.js';
 import { getRates } from './fx.js';
+import { inMarket, marketOf, marketLabel } from './markets.js';
 import PHOTO_CREDITS from '../../data/photo-credits.json' with { type: 'json' };
 
 export const DISCLAIMER = 'GlowCast gives general skincare information, not medical advice. It cannot diagnose or treat skin conditions. See a dermatologist for persistent, painful, spreading or severe symptoms, and before using actives if you are pregnant, breastfeeding or on prescription treatment. Results vary between people and are never guaranteed.';
@@ -13,8 +14,19 @@ export const DISCLAIMER = 'GlowCast gives general skincare information, not medi
 let imageFor = () => null;
 export function setImageResolver(fn) { imageFor = fn; }
 
-export function loadProducts() {
-  return db.prepare('SELECT * FROM products').all().map((p) => ({ ...p, labels: json(p.labels, []), analysis: json(p.analysis), image: imageFor(p), imageCredit: PHOTO_CREDITS[p.source_id] || null }));
+/**
+ * Products, optionally limited to one market (see markets.js). In a market where the brand publishes its own
+ * local price (for example The Ordinary's UK site), that price replaces the US one.
+ */
+export function loadProducts(market = null) {
+  return db.prepare('SELECT * FROM products').all()
+    .filter((p) => inMarket(json(p.markets, null), market))
+    .map((p) => {
+      const row = { ...p, labels: json(p.labels, []), analysis: json(p.analysis), markets: json(p.markets, null), image: imageFor(p), imageCredit: PHOTO_CREDITS[p.source_id] || null };
+      const local = market && json(p.local_prices, null)?.[market];
+      if (local) Object.assign(row, { price_amount: local.amount, price_currency: local.currency, price_note: `Price on the brand's ${marketLabel(market)} website`, price_source_url: local.source_url });
+      return row;
+    });
 }
 
 const has = (p, cls) => p.analysis.classes.includes(cls);
@@ -230,7 +242,8 @@ export async function buildPlan(profileRow, env, { priceOverrides = new Map(), c
   const profile = profileRow;
   const flags = profileFlags(profile);
   const fx = await getRates();
-  const products = loadProducts();
+  const market = marketOf(profile.location);
+  const products = loadProducts(market);
   const today = env?.days?.[0] || null;
   const todayFlags = envFlags(today, env?.current, env?.air);
   const weekEnv = (env?.days || []).map((d) => ({ date: d.date, day: d, f: envFlags(d) }));
@@ -329,6 +342,7 @@ export async function buildPlan(profileRow, env, { priceOverrides = new Map(), c
     disclaimer: DISCLAIMER,
     profileSummary: { skinType: profile.skin.type, concerns: profile.skin.concerns, flags: [...flags].filter((f) => !['pregnant', 'isotretinoin', 'rx_retinoid', 'photosensitizing', 'aspirin_allergy'].includes(f)), safetyFiltersApplied: [...flags].some((f) => ['pregnant', 'isotretinoin', 'rx_retinoid', 'photosensitizing', 'aspirin_allergy', 'eczema', 'rosacea'].includes(f)) },
     location: profile.location,
+    market: { code: market, name: market && market !== 'INTL' ? marketLabel(market) : null, productCount: products.length },
     environment: env ? { current: env.current, air: env.air, sources: env.sources, errors: env.errors, meta: env.meta, live: env.live !== false, simulated: !!env.simulated } : null,
     todayAlert, impacts, skinIndex: today || env?.current ? skinWeatherIndex(todayFlags) : null,
     am: am.map(strip),

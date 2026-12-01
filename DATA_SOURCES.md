@@ -13,12 +13,14 @@
 | Product search and import | **Open Beauty Facts**: https://world.openbeautyfacts.org | Open Database License (ODbL). Data is community-contributed, so ingredient lists can be incomplete or outdated. Every product links to its record. |
 
 | India area names & PIN codes | **GeoNames postal codes** (CC BY 4.0): https://download.geonames.org/export/zip/ | Compacted into `server/data/geo/` (155,541 places, 19k PIN codes). Coordinates are approximate and used only for weather. |
-| Product photos | Supplied by the site owner, one per product (all 444) | Trimmed, centred on 480 px squares and saved as WebP. Stored as one packed file, `server/data/photos/photos.pack` + `photos.index.json`, which `client/scripts/prepare-data.mjs` unpacks into `/photos/<source_id>.webp` at build time (GitHub's web upload takes at most 100 files at once). A credit is shown on the product page when `server/data/photo-credits.json` has one. Products without a photo show drawn label art. |
-| Where-to-buy buttons | Store search URLs: amazon.in, flipkart.com, blinkit.com, zepto.com | Search links only. No affiliate tags, no scraping, no prices taken from these stores. |
+| Product photos | Supplied by the site owner, one per product (all 654: 444 India + 210 global) | Trimmed, centred on 480 px squares and saved as WebP. Stored as one packed file, `server/data/photos/photos.pack` + `photos.index.json`, which `client/scripts/prepare-data.mjs` unpacks into `/photos/<source_id>.webp` at build time (GitHub's web upload takes at most 100 files at once). A credit is shown on the product page when `server/data/photo-credits.json` has one. Products without a photo show drawn label art. |
+| Where-to-buy buttons | Store search URLs per country. India: amazon.in, flipkart.com, blinkit.com, zepto.com. US: amazon.com, target.com, walmart.com, ulta.com. UK: amazon.co.uk, boots.com, superdrug.com, lookfantastic.com. Canada: amazon.ca, walmart.ca, sephora.com/ca, Google Shopping. Australia: amazon.com.au, lookfantastic.com.au, Google Shopping. Elsewhere: the local Amazon + Google Shopping. | Search links only. No affiliate tags, no scraping, no prices taken from these stores. |
 
 ## Product catalogue (`server/data/products.json`)
 
-**444 face products from 14 brands sold in India**, collected on 2026-11-26 from each brand's own website:
+Every product has a `markets` list. India sees the India catalogue below; the US, UK, Canada and Australia see the global catalogue (next section). Anywhere else sees the global products sold in at least three of those four countries. Products a user imports from Open Beauty Facts show everywhere.
+
+### India: **444 face products from 14 brands sold in India**, collected on 2026-11-26 from each brand's own website:
 
 Aqualogica (22), Cetaphil India (15), Chemist at Play (15), Deconstruct (22), Dot & Key (34), Dr. Sheth's (26), Foxtale (39), Mamaearth (66), Minimalist (34), Pilgrim (36), Plum (41), Re'equil (10), Simple (10), The Derma Co (74).
 
@@ -31,6 +33,17 @@ Aqualogica (22), Cetaphil India (15), Chemist at Play (15), Deconstruct (22), Do
   - Sunscreens without a full list are scored on the SPF and PA rating printed in the brand's product name and description. UV filters are shown as not checked.
 - **At-home acid peels** are excluded for pregnancy, sensitive skin, isotretinoin and prescription retinoids, and always carry a once-a-week warning.
 - **Scripts:** the pipeline is in `server/scripts/brands/` (`dl.py` → `cand.py` → `dedupe.py` → `foxtale.py` + `cetaphil.py` → `build.py`). Re-run it to refresh prices and add products. As brands publish full lists that can be read, products move from "key actives" to "full list" automatically.
+
+### US, UK, Canada and Australia: **210 face products from 15 brands**, collected on 2026-12-01 from each brand's own website
+
+CeraVe (24), The Ordinary (20), Cetaphil (20), Neutrogena (22), Bioderma (12), Eucerin (12), Vanicream (5), Paula's Choice (12), Drunk Elephant (8), Clinique (9), The INKEY List (15), COSRX (15), Beauty of Joseon (14), Anua (11), SKIN1004 (11). Counts include the country-specific sunscreens.
+
+- **Where the data comes from:** the brand's own US site (product pages found through its public sitemap, read for the schema.org product data and the page text) or, for Shopify stores (The INKEY List, COSRX, Beauty of Joseon, Anua, SKIN1004), the public `/products.json` feed.
+- **Markets:** a brand's products are listed in the four countries where the brand has an official presence (Vanicream: US and Canada). Sunscreens and US over-the-counter acne products are **country-specific**: US drug-facts sunscreens are listed for the US only, and the UK, Canada and Australia get the sunscreens listed on that brand's local website (CeraVe UK/Canada, Eucerin UK/Canada, Neutrogena UK/Canada/Australia, Cetaphil UK/Canada/Australia). The Ordinary products are listed in a country only when The Ordinary's site for that country sells them. Availability in shops can still vary.
+- **Prices:** US list price on the brand's site on the capture date (regular price, not the holiday sale price, where the page shows both), in USD. The Ordinary's UK, Canada and Australia prices come from its local sites in GBP, CAD and AUD. Everywhere else the US price is converted with ECB rates and shown with "≈". CeraVe US shows its suggested price; Cetaphil, Neutrogena, Eucerin and Vanicream US sites show no prices, so those products show "Price in store".
+- **Ingredients:** full lists were read where the brand page shows them (53 products). US drug-facts products (sunscreens, benzoyl peroxide and salicylic acid acne products) and Canadian "medicinal ingredients" products list their actives separately, so for those GlowCast records the labelled actives and percentages (e.g. "Avobenzone 3%, Homosalate 10%") as key actives instead of a partial list. All other products use the key actives the brand names, with the same rules and safety handling as the India catalogue.
+- **Not included:** La Roche-Posay and Kiehl's (their websites block automated reads with a "verify you are human" check in every country, which we do not bypass), and Round Lab (no official English-language store found).
+- **Scripts:** `server/scripts/global/` (`sitemaps.py` + `picks.py` → `shopify.py` → `gbuild.py` → `to_local.py` + `local_sun.py` → `merge.py`). `merge.py` also holds a short list of hand-checked name tidy-ups and one SPF correction, each checked against the brand page.
 
 The earlier international catalogue (`products.obf.json`, `curation.json`, `images/`) is no longer used by the app.
 

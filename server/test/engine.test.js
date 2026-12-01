@@ -219,3 +219,37 @@ test('season and accuracy meter', () => {
   p.deep = { ageGroup: '25_34', stress: 'high', fitzpatrick: '4' };
   assert.ok(deepCompleteness(p).accuracy > deepCompleteness(baseProfile()).accuracy);
 });
+
+test('markets: country detection, currency and which products show where', async () => {
+  const { marketOf, currencyFor, inMarket } = await import('../src/services/markets.js');
+  assert.equal(marketOf({ lat: 17.4, lon: 78.4, name: 'Banjara Hills', country: 'India' }), 'IN');
+  assert.equal(marketOf({ lat: 17.4, lon: 78.4, name: 'Old saved area' }), 'IN');            // pre-country saved areas
+  assert.equal(marketOf({ lat: 51.5, lon: -0.1, country: 'United Kingdom', countryCode: 'GB' }), 'GB');
+  assert.equal(marketOf({ lat: 40.7, lon: -74, country: 'United States' }), 'US');
+  assert.equal(marketOf({ lat: 52.5, lon: 13.4, country: 'Germany', countryCode: 'DE' }), 'INTL');
+  assert.equal(marketOf(null), null);
+  assert.equal(currencyFor({ countryCode: 'AU' }), 'AUD');
+  assert.equal(currencyFor({ countryCode: 'DE' }), 'EUR');
+  assert.equal(currencyFor({ country: 'India' }), 'INR');
+  assert.ok(inMarket(['US', 'GB', 'CA', 'AU'], 'INTL'));
+  assert.ok(!inMarket(['US'], 'INTL'));          // US-only formulas (FDA sunscreens) are not shown elsewhere
+  assert.ok(!inMarket(['IN'], 'GB'));
+  assert.ok(inMarket(null, 'GB'));               // user-imported products show everywhere
+
+  const { seedProducts } = await import('../src/seed.js');
+  const { loadProducts } = await import('../src/services/recommend.js');
+  seedProducts({ force: true });
+  const india = loadProducts('IN'); const uk = loadProducts('GB'); const us = loadProducts('US');
+  assert.ok(india.length >= 400 && india.every((p) => p.markets.includes('IN')));
+  assert.ok(uk.length > 100 && uk.every((p) => !p.markets || p.markets.includes('GB')));
+  assert.ok(!uk.some((p) => p.brand === 'Minimalist'));            // Indian brands stay in India
+  for (const m of [uk, us, loadProducts('CA'), loadProducts('AU')]) {
+    for (const cat of ['cleanser', 'serum', 'moisturizer', 'sunscreen']) assert.ok(m.filter((p) => p.category === cat).length >= 4, cat);
+  }
+  // The Ordinary's UK site price replaces the US price in the UK
+  const niaUk = uk.find((p) => p.brand === 'The Ordinary' && /Niacinamide 10%/.test(p.name));
+  const niaUs = us.find((p) => p.brand === 'The Ordinary' && /Niacinamide 10%/.test(p.name));
+  assert.equal(niaUk.price_currency, 'GBP'); assert.equal(niaUs.price_currency, 'USD');
+  // every global sunscreen states its SPF
+  for (const m of ['US', 'GB', 'CA', 'AU']) for (const p of loadProducts(m).filter((x) => x.category === 'sunscreen')) assert.ok(p.analysis.sun?.spf >= 15, `${m} ${p.name}`);
+});

@@ -44,6 +44,8 @@ CREATE TABLE IF NOT EXISTS products (
   sponsored INTEGER NOT NULL DEFAULT 0,
   affiliate_url TEXT,
   analysis TEXT NOT NULL,     -- cached deterministic INCI analysis
+  markets TEXT,               -- JSON list of country codes where it is sold (null = everywhere)
+  local_prices TEXT,          -- JSON {country: {amount, currency, source_url}} from the brand's local site
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_products_cat ON products(category);
@@ -95,6 +97,11 @@ CREATE TABLE IF NOT EXISTS checkins (
 );
 CREATE INDEX IF NOT EXISTS idx_checkins_profile ON checkins(profile_id, date);
 `);
+
+// Databases created before markets existed: add the two columns
+for (const col of ['markets', 'local_prices']) {
+  if (!db.prepare('PRAGMA table_info(products)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE products ADD COLUMN ${col} TEXT`);
+}
 
 export const json = (s, fallback = null) => {
   if (s == null) return fallback;

@@ -66,7 +66,7 @@ export const ProfileSchema = z.object({
   }).default({}),
   location: z.object({
     lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180),
-    name: z.string().max(120).default(''), country: z.string().max(80).nullable().optional(), timezone: z.string().max(60).nullable().optional(),
+    name: z.string().max(120).default(''), country: z.string().max(80).nullable().optional(), countryCode: z.string().length(2).nullable().optional(), timezone: z.string().max(60).nullable().optional(),
   }).nullable().default(null),
 });
 
